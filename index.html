@@ -85,6 +85,10 @@
     .db-data-row.is-dup{background:rgba(239,68,68,.06);border:1px solid rgba(239,68,68,.35);border-left:4px solid #ef4444}
     .db-data-row.is-dup:hover{background:rgba(239,68,68,.1);border-color:#ef4444}
     .db-data-row.is-dup .db-row-avatar{background:linear-gradient(135deg,#ef4444,#dc2626);box-shadow:0 2px 6px rgba(239,68,68,.35)}
+    .db-data-row.is-kurang{background:rgba(245,158,11,.06);border:1px solid rgba(245,158,11,.3);border-left:4px solid #f59e0b}
+    .db-data-row.is-kurang:hover{background:rgba(245,158,11,.1);border-color:#f59e0b}
+    .db-data-row.is-kurang .db-row-avatar{background:linear-gradient(135deg,#f59e0b,#d97706);box-shadow:0 2px 6px rgba(245,158,11,.3)}
+    .db-data-row.is-dup.is-kurang{border-left-color:#ef4444}
     .list-li.is-dup{background:rgba(239,68,68,.06)!important;border-left:4px solid #ef4444!important}
     .list-li.is-dup .avatar{background:#fee2e2!important;color:#dc2626!important;border:1px solid rgba(239,68,68,.35)}
     .dup-badge{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:999px;font-size:.63rem;font-weight:800;background:#fee2e2;color:#dc2626;border:1px solid #fca5a5;letter-spacing:.02em;cursor:pointer;white-space:nowrap;animation:pulseSoft 2s infinite}
@@ -172,7 +176,7 @@
     // 1) GANTI URL INI dengan URL Web App hasil Deploy Apps Script kamu
     //    (Deploy > New deployment > Web app > Execute as: Me > Who has access: Anyone > /exec)
     //    Hanya dipakai saat file ini berjalan di LUAR Apps Script (Blogger/Netlify).
-    window.APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbztv89m0tHU_bO52-VXa55Yj7hlkUW-kAFzGARyHq_3iCkYw0svq2QhmwyANT9sKxU3/exec';
+    window.APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzhPR9nr0qpJhiJx9_-1BJ6Q5NcYCNfaKy67yc_tXXABZkUV7r64iLkc2uFhiFet8it/exec';
 
     // 2) Peta nama fungsi server -> urutan nama parameter,
     //    HARUS SAMA PERSIS dengan switch(action) di Code.gs (doPost)
@@ -193,7 +197,7 @@
       simpanData: ['data', 'adminPassword'],
       simpanDataBatch: ['dataArray', 'options', 'adminPassword'],
       preCheckNikBatch: ['dataArray'],
-      updateDataPendataan: ['data', 'rowIndex'],
+      updateDataPendataan: ['data', 'rowIndex', 'adminPassword'],
       hapusDataBaris: ['rowIndex', 'adminPassword'],
       hapusDataBarisUser: ['rowIndex', 'instansi', 'pic', 'adminPassword'],
       hapusSemuaDataInstansi: ['instansi', 'adminPassword'],
@@ -2565,6 +2569,22 @@ const notify = {
               </div>
             </div>
 
+            <!-- Toggle: izinkan user mengubah/edit data di tab Data Masuk -->
+            <div class="p-3 rounded mb-3 d-flex align-items-center justify-content-between gap-3" style="background: linear-gradient(135deg, #dbeafe, #bfdbfe); border: 1px solid #3b82f6; border-radius: var(--r-lg);">
+              <div class="d-flex align-items-center gap-2 flex-grow-1">
+                <i class="ph ph-pencil-simple" style="color: #1d4ed8; font-size: 1.2rem;"></i>
+                <div>
+                  <div class="fw-bold" style="color: #1d4ed8; font-size: 0.9rem;">Izinkan User Ubah Data (Tab "Data Masuk")</div>
+                  <small class="d-block" style="color: #1e3a8a; font-size: 0.72rem;">
+                    Bila aktif, tombol edit akan tampil di tab <strong>Data Masuk</strong>. Nonaktifkan untuk mencegah user mengubah data yang sudah diinput (admin tetap bisa mengedit di menu Database).
+                  </small>
+                </div>
+              </div>
+              <div class="form-check form-switch mb-0 flex-shrink-0">
+                <input class="form-check-input" type="checkbox" id="allowUserEditToggle" style="width:3em;height:1.5em" checked>
+              </div>
+            </div>
+
             <label class="fml">Pengumuman Publik</label>
             <textarea class="form-control" id="adminAnnouncement" rows="2" placeholder="Pesan saat maintenance..."></textarea>
           </div>
@@ -3854,6 +3874,7 @@ const notify = {
 // ============================================================
 let SYS = {}, SIG = {};
 let userDeleteEnabled = false; // Apakah admin mengizinkan user menghapus data di tab "Data Masuk"
+let userEditEnabled = true; // Apakah admin mengizinkan user mengubah data (default aktif)
 let allDataCache = [], allAdminData = [];
 let expandedInstansi = new Set();
 let currentPass = "";
@@ -4900,9 +4921,11 @@ function loadSystemData() {
     loadBroadcast(res.broadcastMessage);
     try { setTimeout(function(){ refreshHeaderNotif(false); }, 400); } catch(e) {}
     refreshSummary();
-    // Sync flag izin hapus untuk user
+    // Sync flag izin hapus & ubah untuk user
     userDeleteEnabled = (res.allowUserDelete === true);
-    // Jika user sedang melihat tab Data Masuk, re-render agar tombol hapus muncul/hilang
+    // Default true: field belum ada di settings lama = edit tetap diizinkan
+    userEditEnabled = (res.allowUserEdit !== false);
+    // Jika user sedang melihat tab Data Masuk, re-render agar tombol hapus/edit muncul/hilang
     if (typeof allDataCache !== 'undefined' && document.getElementById('dataListContainer') &&
         document.getElementById('panelData') && document.getElementById('panelData').style.display !== 'none') {
       try { renderUserTable(allDataCache); } catch(e) {}
@@ -4914,6 +4937,8 @@ function loadSystemData() {
       var _bm = safeEl('broadcastMessage'); if (_bm) _bm.value = res.broadcastMessage || '';
       var allowDelToggle = safeEl('allowUserDeleteToggle');
       if (allowDelToggle) allowDelToggle.checked = !!res.allowUserDelete;
+      var allowEditToggle = safeEl('allowUserEditToggle');
+      if (allowEditToggle) allowEditToggle.checked = (res.allowUserEdit !== false);
       // jadwal maintenance dari server (tanpa localStorage)
       google.script.run.withSuccessHandler(r2 => {
         if (r2 && r2.success && r2.schedule) {
@@ -5873,34 +5898,34 @@ function setMaintenanceFormLock(locked) {
 }
 
 function applyMaintenance(status, msg, endTime) {
-  // Admin yang sedang login tidak melihat overlay maintenance di halaman publik
-  if (status === 'Maintenance' && isAdmin) status = 'Open';
+  // ADMIN: form Input Data SELALU terbuka, tanpa overlay & tanpa countdown maintenance.
+  // USER: jika Maintenance aktif → tampil overlay + sisa waktu di menu Input Data.
+  if (isAdmin) status = 'Open';
+
   const wrap = document.getElementById('mntWrap');
   const cdEl = document.getElementById('maintCountdown');
-  const cdHours = document.getElementById('maintCdHours');
-  const cdMinutes = document.getElementById('maintCdMinutes');
-  const cdSeconds = document.getElementById('maintCdSeconds');
-  const progressFill = document.getElementById('maintProgressFill');
-  
-  if(status === 'Maintenance') {
+  if (!wrap) return;
+
+  if (status === 'Maintenance') {
     wrap.classList.add('active');
-    document.getElementById('mntMsgText').textContent = msg || 'Kami sedang meningkatkan kualitas layanan.';
-    cdEl.classList.remove('d-none');
+    var msgEl = document.getElementById('mntMsgText');
+    if (msgEl) msgEl.textContent = msg || 'Kami sedang meningkatkan kualitas layanan.';
+    if (cdEl) cdEl.classList.remove('d-none');
     setMaintenanceFormLock(true);
-    if(endTime) {
+    if (endTime) {
       startMaintenanceCountdown(endTime);
     } else {
       const schedule = getMaintenanceSchedule();
-      if(schedule && schedule.endTimestamp && schedule.endTimestamp > Date.now()) {
+      if (schedule && schedule.endTimestamp && schedule.endTimestamp > Date.now()) {
         startMaintenanceCountdown(schedule.endTimestamp);
       } else {
         stopMaintenanceCountdown();
-        cdEl.classList.add('d-none');
+        if (cdEl) cdEl.classList.add('d-none');
       }
     }
   } else {
     wrap.classList.remove('active');
-    cdEl.classList.add('d-none');
+    if (cdEl) cdEl.classList.add('d-none');
     stopMaintenanceCountdown();
     setMaintenanceFormLock(false);
   }
@@ -5981,15 +6006,42 @@ function updateMaintenanceScheduleStatus() {
 }
 function checkMaintenanceSchedule() {
   const schedule = getMaintenanceSchedule();
-  if(!schedule) { hideMaintenanceAnnouncement(); return; }
+  if (!schedule) { hideMaintenanceAnnouncement(); return; }
   const now = Date.now(), start = schedule.startTimestamp, end = schedule.endTimestamp;
-  if(now >= start && now < end) {
-    if(!document.getElementById('mntWrap').classList.contains('active')) { document.getElementById('maintenanceToggle').checked = true; applyMaintenance('Maintenance', schedule.announcement, end); }
+  const wrap = document.getElementById('mntWrap');
+
+  // ADMIN: jangan aktifkan overlay / kunci form; cukup update status di panel settings
+  if (isAdmin) {
     hideMaintenanceAnnouncement();
-  } else if(now >= end) {
-    if(document.getElementById('mntWrap').classList.contains('active')) { document.getElementById('maintenanceToggle').checked = false; applyMaintenance('Open'); }
+    if (wrap && wrap.classList.contains('active')) applyMaintenance('Open');
+    else setMaintenanceFormLock(false);
+    return;
+  }
+
+  // USER PUBLIK
+  if (now >= start && now < end) {
+    // Sedang maintenance → overlay + countdown di tab Input Data
+    if (wrap && !wrap.classList.contains('active')) {
+      var tog = document.getElementById('maintenanceToggle');
+      if (tog) tog.checked = true;
+      applyMaintenance('Maintenance', schedule.announcement, end);
+    } else if (wrap && wrap.classList.contains('active')) {
+      // Pastikan countdown tetap jalan jika sudah active
+      var scheduleEnd = end || (schedule.endTimestamp);
+      if (scheduleEnd && !maintCountdownInterval) startMaintenanceCountdown(scheduleEnd);
+    }
     hideMaintenanceAnnouncement();
-  } else if(now < start) { if (!isAdmin) showMaintenanceAnnouncement(schedule); else hideMaintenanceAnnouncement(); }
+  } else if (now >= end) {
+    if (wrap && wrap.classList.contains('active')) {
+      var tog2 = document.getElementById('maintenanceToggle');
+      if (tog2) tog2.checked = false;
+      applyMaintenance('Open');
+    }
+    hideMaintenanceAnnouncement();
+  } else if (now < start) {
+    // Menjelang maintenance → banner countdown (user saja)
+    showMaintenanceAnnouncement(schedule);
+  }
 }
 let maintAnnounceInterval = null;
 function showMaintenanceAnnouncement(schedule) {
@@ -6249,7 +6301,9 @@ function goToPublicAsAdmin() {
   document.getElementById('mobileBottomBar').classList.remove('show');
   document.getElementById('appWrap').classList.remove('sidebar-active');
   setAdminHeaderBtn('public');
-  applyMaintenance(SYS.status || 'Open', SYS.announcement);
+  // Admin di tampilan publik: form Input Data tetap terbuka, tanpa overlay maintenance
+  hideMaintenanceAnnouncement();
+  applyMaintenance('Open', (SYS && SYS.announcement) || '');
   switchTab(sessionStorage.getItem('mbg_user_tab') || localStorage.getItem('mbg_user_tab') || 'form');
 }
 function backToAdminPanel() {
@@ -6888,16 +6942,19 @@ function renderUserTable(arr) {
       const dupBadgeHtml = isDup
         ? `<span class="dup-badge" onclick="showDupDetailPopup('${esc(nDigits)}')" title="Terdaftar di: ${esc(otherInst)} — Klik untuk detail"><i class="ph ph-copy-simple"></i> ${dupLabel}</span>`
         : '';
-      // Tombol hapus hanya muncul bila admin mengaktifkan izin via Settings
+      // Tombol hapus/edit hanya muncul bila admin mengaktifkan izin via Settings (admin selalu bisa)
       const delBtn = (userDeleteEnabled || isAdmin)
         ? `<button class="btn btn-sm btn-light text-danger rounded-circle" style="width:32px;height:32px" onclick="hapusDataUser(${rowIdx})" title="Hapus"><i class="ph ph-trash-simple"></i></button>`
+        : '';
+      const editBtn = (userEditEnabled || isAdmin)
+        ? `<button class="btn btn-sm btn-light rounded-circle" style="width:32px;height:32px" onclick="bukaModalEdit(${rowIdx})" title="Edit"><i class="ph ph-pencil-simple"></i></button>`
         : '';
       const kurangList = item.kurang || [];
       const kurangBadgeHtml = kurangList.length
         ? `<span class="kurang-badge" title="Belum diisi: ${esc(kurangList.join(', '))}"><i class="ph ph-warning-circle"></i> Belum Lengkap</span>`
         : '';
       const kelasVal = item.kelas && item.kelas !== '-' && !isKategoriPosyanduClient(item.ket || item.kategori) ? `<span style="background:rgba(99,102,241,.12);color:#4f46e5;font-weight:700;padding:1px 6px;border-radius:6px;font-size:.66rem">Kelas ${esc(item.kelas)}</span>•` : '';
-      html += `<li class="list-li${isDup ? ' is-dup' : ''}${kurangList.length ? ' is-kurang' : ''}"><div class="d-flex align-items-center flex-1 min-w-0"><div class="avatar">${init}</div><div style="flex:1;min-width:0"><div class="pname d-flex align-items-center flex-wrap gap-1"><span>${esc(item.nama)}${alWarn}</span>${dupBadgeHtml}${kurangBadgeHtml}</div><div class="pmeta">${kelasVal}<span style="${isDup ? 'color:#dc2626;font-weight:700' : ''}">${item.nik||'-'}</span>•<span>${usiaDisplay}</span>${isDup && dInfo.isCrossInstansi ? `•<span style="color:#dc2626;font-weight:600"><i class="ph ph-buildings"></i> ${esc(otherInst)}</span>` : ''}</div></div></div><div class="act-grp">${gIcon}<button class="btn btn-sm btn-light rounded-circle" style="width:32px;height:32px" onclick="bukaModalEdit(${rowIdx})" title="Edit"><i class="ph ph-pencil-simple"></i></button>${delBtn}</div></li>`;
+      html += `<li class="list-li${isDup ? ' is-dup' : ''}${kurangList.length ? ' is-kurang' : ''}"><div class="d-flex align-items-center flex-1 min-w-0"><div class="avatar">${init}</div><div style="flex:1;min-width:0"><div class="pname d-flex align-items-center flex-wrap gap-1"><span>${esc(item.nama)}${alWarn}</span>${dupBadgeHtml}${kurangBadgeHtml}</div><div class="pmeta">${kelasVal}<span style="${isDup ? 'color:#dc2626;font-weight:700' : ''}">${item.nik||'-'}</span>•<span>${usiaDisplay}</span>${isDup && dInfo.isCrossInstansi ? `•<span style="color:#dc2626;font-weight:600"><i class="ph ph-buildings"></i> ${esc(otherInst)}</span>` : ''}</div></div></div><div class="act-grp">${gIcon}${editBtn}${delBtn}</div></li>`;
     });
     html += '</ul></div>';
   });
@@ -8781,6 +8838,10 @@ function getAlergi(prefix) {
 }
 let _editingOriginalMeta = null;
 function bukaModalEdit(rowIndex) {
+  if (!userEditEnabled && !isAdmin) {
+    Swal.fire('Akses Ditolak', 'Fitur ubah data sedang dinonaktifkan oleh admin.', 'warning');
+    return;
+  }
   if(!rowIndex || rowIndex < 2) { Swal.fire('Error', 'Data tidak valid untuk diedit', 'error'); return; }
   Swal.fire({ title: 'Memuat data...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
   google.script.run.withSuccessHandler(data => {
@@ -8848,6 +8909,10 @@ function bukaModalEdit(rowIndex) {
   }).withFailureHandler(err => { Swal.close(); Swal.fire('Error', 'Gagal memuat data: ' + err.message, 'error'); }).getDataByRow(rowIndex);
 }
 function simpanEdit() {
+  if (!userEditEnabled && !isAdmin) {
+    Swal.fire('Akses Ditolak', 'Fitur ubah data sedang dinonaktifkan oleh admin.', 'warning');
+    return;
+  }
   const rowIndex = currentEditingRow || document.getElementById('edit_rowIndex').value;
   if(!rowIndex || rowIndex < 2) { Swal.fire('Error', 'Baris data tidak valid', 'error'); return; }
   
@@ -9095,7 +9160,7 @@ function simpanEdit() {
   }).withFailureHandler(err => { 
     Swal.close(); 
     Swal.fire('Error', 'Gagal menyimpan: ' + err.message, 'error'); 
-  }).updateDataPendataan(data, rowIndex);
+  }).updateDataPendataan(data, rowIndex, isAdmin ? currentPass : '');
 }
 
 function cetakPDF() {
@@ -10019,10 +10084,15 @@ function buildDataItemHtml(r, idx) {
   const dupBadge = isDup
     ? '<span class="dup-badge" onclick="showDupDetailPopup(\''+esc(nikStr)+'\')" title="Duplikat ('+dupInfo.entries.length+'x) di: '+esc(otherInsts)+' — Klik untuk detail"><i class="ph ph-copy-simple"></i> ' + (dupInfo.isCrossInstansi ? 'DUPLIKAT LINTAS INSTANSI' : 'DUPLIKAT ('+dupInfo.entries.length+'x)') + '</span>'
     : '';
-  return '<div class="db-data-row'+(isDup?' is-dup':'')+'">' +
+  const kurangList = r.kurang || [];
+  const isKurang = kurangList.length > 0;
+  const kurangBadge = isKurang
+    ? '<span class="kurang-badge" title="Belum diisi: '+esc(kurangList.join(', '))+'"><i class="ph ph-warning-circle"></i> Belum Lengkap</span>'
+    : '';
+  return '<div class="db-data-row'+(isDup?' is-dup':'')+(isKurang?' is-kurang':'')+'">' +
     '<div class="db-row-avatar">' + (r.nama ? r.nama.charAt(0).toUpperCase() : '?') + '</div>' +
     '<div class="db-row-info">' +
-      '<div class="db-row-name" style="flex-wrap:wrap">' + jkIcon + '<span>' + esc(r.nama) + '</span>' + alergiIcon + dupBadge + '</div>' +
+      '<div class="db-row-name" style="flex-wrap:wrap">' + jkIcon + '<span>' + esc(r.nama) + '</span>' + alergiIcon + dupBadge + kurangBadge + '</div>' +
       '<div class="db-row-meta">' +
         (r.kelas && r.kelas!=='-'
           ? '<span class="db-meta-tag" style="background:rgba(99,102,241,.12);color:#4f46e5;border:1px solid rgba(99,102,241,.25);font-weight:700"><i class="ph ph-GraduationCap" style="font-size:.68rem"></i> Kelas '+esc(r.kelas)+'</span>'
@@ -10077,11 +10147,17 @@ function renderAdminGrid(data, sortBy) {
     var isExpanded = expandedInstansi.has(key);
 
     var catCounts = {};
+    var catLengkap = {};
     var usiaGroups = {};
-    var totalP = 0, totalW = 0, totalPK = 0, totalPB = 0, groupDupCount = 0;
+    var totalP = 0, totalW = 0, totalPK = 0, totalPB = 0, groupDupCount = 0, totalLengkap = 0;
     l.forEach(function(r) {
       var c = r.kategori || r.ket || 'Lainnya';
       catCounts[c] = (catCounts[c]||0)+1;
+      var isLkp = !(r.kurang && r.kurang.length);
+      if (isLkp) {
+        catLengkap[c] = (catLengkap[c]||0)+1;
+        totalLengkap++;
+      }
       if ((r.jk||'').toUpperCase()==='LAKI-LAKI') totalP++;
       else if ((r.jk||'').toUpperCase()==='PEREMPUAN') totalW++;
       var pType = getPorsiType(c);
@@ -10112,7 +10188,9 @@ function renderAdminGrid(data, sortBy) {
       var flatIdx = 0;
       showRows.forEach(function(item) {
         if (item.katLabel !== lastKat) {
-          rowsHtml += '<div class="db-kat-divider"><i class="ph ph-tag"></i>' + esc(item.katLabel) + ' <span class="badge rounded-pill ms-1" style="background:var(--primary-l);color:var(--primary);font-size:.65rem">' + byKat[item.katLabel].length + '</span></div>';
+          var katTotal = byKat[item.katLabel].length;
+          var katLkp = byKat[item.katLabel].filter(function(rr){ return !(rr.kurang && rr.kurang.length); }).length;
+          rowsHtml += '<div class="db-kat-divider"><i class="ph ph-tag"></i>' + esc(item.katLabel) + ' <span class="badge rounded-pill ms-1" style="background:var(--primary-l);color:var(--primary);font-size:.65rem" title="Total / Data Lengkap (Posyandu)">' + katTotal + '/' + katLkp + '</span></div>';
           lastKat = item.katLabel;
         }
         rowsHtml += buildDataItemHtml(item.r, flatIdx++);
@@ -10159,13 +10237,14 @@ function renderAdminGrid(data, sortBy) {
             '</div>' +
           '</div>' +
           '<div class="db-group-actions">' +
-            '<button class="db-act-btn-new" style="background:rgba(255,255,255,.15)" onclick="cetakInvoiceByGroup(\'' + safeKey2 + '\')" title="Cetak Invoice"><i class="ph ph-printer"></i></button>' +
+            '<button class="db-act-btn-new" style="background:rgba(255,255,255,.15)" onclick="cetakInvoiceByGroup(\'' + safeKey2 + '\')" title="Cetak Invoice (data lengkap Posyandu)"><i class="ph ph-printer"></i></button>' +
+            '<button class="db-act-btn-new" style="background:rgba(16,185,129,.35)" onclick="downloadExcelByGroup(\'' + safeKey2 + '\')" title="Unduh Excel data lengkap Posyandu (format template)"><i class="ph ph-file-xls"></i></button>' +
             '<button class="db-act-btn-new" style="background:rgba(251,191,36,.3)" onclick="bulkRenameInstansiPic(\'' + safeKey2 + '\')" title="Ubah Nama Instansi/PIC"><i class="ph ph-pencil-simple"></i></button>' +
             '<button class="db-act-btn-new" style="background:rgba(239,68,68,.3)" onclick="hapusSatuGrup(\'' + safeKey2 + '\')" title="Hapus Semua Data Grup Ini"><i class="ph ph-trash"></i></button>' +
           '</div>' +
         '</div>' +
         '<div class="db-group-stats">' +
-          '<div class="db-group-stat"><div class="val">' + l.length + '</div><div class="lbl"><i class="ph ph-users-three"></i> Total</div></div>' +
+          '<div class="db-group-stat" title="Total / Data Lengkap (aturan Posyandu)"><div class="val">' + l.length + '<span style="font-size:.7rem;opacity:.85;font-weight:600">/' + totalLengkap + '</span></div><div class="lbl"><i class="ph ph-users-three"></i> Total</div></div>' +
           '<div class="db-group-stat"><div class="val" style="color:#bfdbfe">' + totalP + '</div><div class="lbl">\u2642 L</div></div>' +
           '<div class="db-group-stat"><div class="val" style="color:#fbcfe8">' + totalW + '</div><div class="lbl">\u2640 P</div></div>' +
           '<div class="db-group-stat" title="Porsi Kecil: ATS, Balita, RA, TK, KB, PAUD, SD 1-3, MI 1-3"><div class="val" style="color:#a7f3d0">' + totalPK + '</div><div class="lbl" style="color:#a7f3d0"><i class="ph ph-bowl-food"></i> PK</div></div>' +
@@ -10176,10 +10255,17 @@ function renderAdminGrid(data, sortBy) {
       '<div class="db-group-chips">' +
         groupDupChip +
         pkpbChips +
-        sortedCats.map(function(e){return '<span class="db-chip-new"><i class="ph ph-tag"></i>' + esc(e[0]) + ': ' + e[1] + '</span>';}).join('') +
+        sortedCats.map(function(e){
+          var lkp = catLengkap[e[0]] || 0;
+          var incomplete = e[1] - lkp;
+          var chipStyle = incomplete > 0
+            ? 'background:rgba(245,158,11,.1);color:#b45309;border-color:rgba(245,158,11,.4)'
+            : 'background:rgba(16,185,129,.1);color:#047857;border-color:rgba(16,185,129,.35)';
+          return '<span class="db-chip-new" style="' + chipStyle + '" title="Total: ' + e[1] + ' · Lengkap: ' + lkp + (incomplete ? ' · Belum lengkap: ' + incomplete : '') + ' (aturan Posyandu)"><i class="ph ph-tag"></i>' + esc(e[0]) + ': ' + e[1] + '/' + lkp + '</span>';
+        }).join('') +
         (usiaChips ? usiaChips : '') +
       '</div>' +
-      '<div class="db-data-list custom-scroll">' + rowsHtml + '</div>' +
+'<div class="db-data-list custom-scroll">' + rowsHtml + '</div>' +
       moreBtn +
     '</div>';
   }).join('');
@@ -10424,6 +10510,7 @@ function normalisasiUsia() {
 
 function saveSystemSettings() {
   const allowDelToggle = document.getElementById('allowUserDeleteToggle');
+  const allowEditToggle = document.getElementById('allowUserEditToggle');
   const settings = {
     status: document.getElementById('maintenanceToggle').checked ? 'Maintenance' : 'Open',
     announcement: document.getElementById('adminAnnouncement').value,
@@ -10435,14 +10522,18 @@ function saveSystemSettings() {
     sekolahTier2Limit: 1000,
     sekolahTier2Amount: document.getElementById('set_tier2_amount').value,
     sekolahTier3Amount: document.getElementById('set_tier3_amount').value,
-    allowUserDelete: allowDelToggle ? !!allowDelToggle.checked : false
+    allowUserDelete: allowDelToggle ? !!allowDelToggle.checked : false,
+    allowUserEdit: allowEditToggle ? !!allowEditToggle.checked : true
   };
   google.script.run.withSuccessHandler(r => {
     if(r.success){
       SYS.status = settings.status;
       SYS.announcement = settings.announcement;
-      // Sinkronkan flag izin hapus dan re-render tabel user bila perlu
+      SYS.allowUserDelete = !!settings.allowUserDelete;
+      SYS.allowUserEdit = !!settings.allowUserEdit;
+      // Sinkronkan flag izin hapus/ubah dan re-render tabel user bila perlu
       userDeleteEnabled = !!settings.allowUserDelete;
+      userEditEnabled = !!settings.allowUserEdit;
       if (typeof allDataCache !== 'undefined') {
         try { renderUserTable(allDataCache); } catch(e) {}
       }
@@ -10582,11 +10673,150 @@ function bulkRenameInstansiPic(groupKey) {
 // ============================================================
 // FUNGSI TAMBAHAN UNTUK ADMIN DATA (cetakInvoiceByGroup, hapusSatuGrup)
 // ============================================================
+function _isDataLengkap(d) {
+  return !(d && d.kurang && d.kurang.length);
+}
+
+/** Map kategori sistem → sub_kategori template Posyandu */
+function _mapSubKategoriTemplate(kat) {
+  var k = String(kat || '').trim().toUpperCase();
+  if (k === 'BUMIL') return { code: 'pos15-ibu-hamil', name: 'Ibu Hamil' };
+  if (k === 'BUSUI') return { code: 'pos15-ibu-menyusui', name: 'Ibu Menyusui' };
+  if (k === 'BALITA' || k === 'ATS' || k.indexOf('ATS') === 0) return { code: 'pos15-balita', name: 'Balita' };
+  return null;
+}
+
+function _fmtTglDDMMYYYY(val) {
+  if (!val) return '';
+  var s = String(val).trim();
+  // YYYY-MM-DD → DD/MM/YYYY
+  var m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return m[3] + '/' + m[2] + '/' + m[1];
+  // already DD/MM/YYYY
+  if (/^\d{2}\/\d{2}\/\d{4}/.test(s)) return s.substring(0, 10);
+  var d = new Date(s);
+  if (!isNaN(d.getTime())) {
+    var dd = String(d.getDate()).padStart(2, '0');
+    var mm = String(d.getMonth() + 1).padStart(2, '0');
+    return dd + '/' + mm + '/' + d.getFullYear();
+  }
+  return s;
+}
+
+function _jkToGenderLP(jk) {
+  var u = String(jk || '').toUpperCase();
+  if (u === 'LAKI-LAKI' || u === 'L') return 'L';
+  if (u === 'PEREMPUAN' || u === 'P') return 'P';
+  return '';
+}
+
+/** Baris sesuai kolom template-import-penerima-manfaat-posyandu */
+function _isiBarisTemplatePosyandu(item) {
+  var kat = item.ket || item.kategori || '';
+  var sub = _mapSubKategoriTemplate(kat);
+  var isBumil = String(kat).toUpperCase() === 'BUMIL';
+  var isBusui = String(kat).toUpperCase() === 'BUSUI';
+  var isBalita = !!sub && !isBumil && !isBusui;
+  return {
+    nama_lengkap: String(item.nama || '').toUpperCase(),
+    tanggal_lahir: _fmtTglDDMMYYYY(item.tglLahir),
+    gender: _jkToGenderLP(item.jk),
+    nik: '',
+    type: 'nik',
+    identity_code: String(item.nik || '').replace(/\D/g, ''),
+    kategori: 'POS',
+    sub_kategori: sub ? sub.code : '',
+    date_of_birth: '',
+    subcategory: sub ? ('POS - ' + sub.name) : '',
+    fullname: String(item.nama || '').toUpperCase(),
+    hpht: isBumil ? _fmtTglDDMMYYYY(item.hpht) : '',
+    nama_anak: isBusui ? String(item.namaAnak || '').toUpperCase() : '',
+    type_identity_anak: isBusui ? 'nik' : '',
+    identity_code_anak: isBusui ? String(item.nikAnak || '').replace(/\D/g, '') : '',
+    tanggal_lahir_anak: isBusui ? _fmtTglDDMMYYYY(item.tglLahirAnak) : '',
+    nama_ibu: isBalita ? String(item.namaOrangTua || '').toUpperCase() : '',
+    type_identity_ibu: isBalita ? 'nik' : '',
+    identity_code_ibu: isBalita ? String(item.nikOrangTua || '').replace(/\D/g, '') : ''
+  };
+}
+
+function _kolomTemplatePosyandu() {
+  return ['nama_lengkap','tanggal_lahir','gender','nik','type','identity_code','kategori','sub_kategori','date_of_birth','subcategory','fullname','hpht','nama_anak','type_identity_anak','identity_code_anak','tanggal_lahir_anak','nama_ibu','type_identity_ibu','identity_code_ibu'];
+}
+
 function cetakInvoiceByGroup(groupKey) {
   const [instansi, pic] = groupKey.split('|');
-  const data = allAdminData.filter(x => x.instansi === instansi && (x.pic||'-') === pic);
-  if(!data.length) { Swal.fire('Info','Tidak ada data untuk grup ini','info'); return; }
-  cetakInvoiceByName(instansi);
+  const allGroup = allAdminData.filter(x => x.instansi === instansi && (x.pic||'-') === pic);
+  // Untuk cetak: tetap tampilkan semua data grup (invoice honor), tapi tandai kelengkapan di toast
+  if (!allGroup.length) { Swal.fire('Info','Tidak ada data untuk grup ini','info'); return; }
+  const lengkap = allGroup.filter(_isDataLengkap);
+  const html = buildInvoiceHTML(instansi, pic, allGroup);
+  document.getElementById('invoiceContent').innerHTML = html;
+  if (!invoiceModal) invoiceModal = new bootstrap.Modal(document.getElementById('modalInvoice'));
+  invoiceModal.show();
+  const skipped = allGroup.length - lengkap.length;
+  if (skipped > 0) {
+    const Toast = Swal.mixin({ toast: true, position: 'top-end', showConfirmButton: false, timer: 3500, timerProgressBar: true });
+    Toast.fire({ icon: 'info', title: lengkap.length + '/' + allGroup.length + ' data lengkap', text: skipped + ' data Posyandu belum lengkap (aturan template)' });
+  }
+}
+
+/** Unduh Excel HANYA data Posyandu yang lengkap, kolom = template import penerima manfaat posyandu */
+function downloadExcelByGroup(groupKey) {
+  if (typeof XLSX === 'undefined') {
+    Swal.fire('Error', 'Pustaka Excel belum termuat. Coba refresh halaman lalu ulangi.', 'error');
+    return;
+  }
+  const [instansi, pic] = groupKey.split('|');
+  const allGroup = allAdminData.filter(x => x.instansi === instansi && (x.pic || '-') === pic);
+  // Hanya Posyandu: BUMIL, BUSUI, BALITA, ATS (bukan Sekolah/Ponpes)
+  const posyandu = allGroup.filter(function(it) {
+    return isKategoriPosyanduClient(it.ket || it.kategori) && _mapSubKategoriTemplate(it.ket || it.kategori);
+  });
+  const data = posyandu.filter(_isDataLengkap);
+  if (!allGroup.length) { Swal.fire('Info', 'Tidak ada data untuk grup ini', 'info'); return; }
+  if (!posyandu.length) {
+    Swal.fire({
+      icon: 'info',
+      title: 'Tidak ada data Posyandu',
+      html: 'Grup ini tidak memiliki data kategori Posyandu (BUMIL / BUSUI / BALITA).<br><small class="text-muted">Template Excel hanya untuk penerima manfaat Posyandu, bukan Sekolah/Ponpes.</small>',
+      confirmButtonColor: '#6366f1'
+    });
+    return;
+  }
+  if (!data.length) {
+    Swal.fire({
+      icon: 'warning',
+      title: 'Belum ada data Posyandu lengkap',
+      html: 'Dari <b>' + posyandu.length + '</b> data Posyandu, belum ada yang memenuhi kelengkapan sesuai template.<br><small class="text-muted">BALITA: Nama+NIK Ibu · BUMIL: HPHT · BUSUI: Nama+NIK+Tgl lahir Anak</small>',
+      confirmButtonColor: '#6366f1'
+    });
+    return;
+  }
+  const kolom = _kolomTemplatePosyandu();
+  const rows = data.map(_isiBarisTemplatePosyandu);
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.json_to_sheet(rows, { header: kolom });
+  ws['!cols'] = kolom.map(function(k){ return { wch: Math.max(12, Math.min(28, k.length + 4)) }; });
+  XLSX.utils.book_append_sheet(wb, ws, 'template');
+  // sheet subcategory referensi
+  const subRows = [
+    { code: 'pos15-ibu-hamil', category_code: 'POS', name: 'Ibu Hamil', 'category - subcategory': 'POS - Ibu Hamil', type_identity: 'nik' },
+    { code: 'pos15-ibu-menyusui', category_code: 'POS', name: 'Ibu Menyusui', 'category - subcategory': 'POS - Ibu Menyusui', type_identity: '' },
+    { code: 'pos15-balita', category_code: 'POS', name: 'Balita', 'category - subcategory': 'POS - Balita', type_identity: '' }
+  ];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(subRows), 'subcategory');
+  const safeInst = (instansi || 'Instansi').replace(/[^a-zA-Z0-9]+/g, '_').substring(0, 24);
+  const safePic = (pic || 'PIC').replace(/[^a-zA-Z0-9]+/g, '_').substring(0, 16);
+  const tanggal = new Date().toISOString().split('T')[0];
+  XLSX.writeFile(wb, 'Template_Posyandu_' + safeInst + '_' + safePic + '_' + tanggal + '.xlsx');
+  const skipped = posyandu.length - data.length;
+  const Toast = Swal.mixin({ toast: true, position: 'top-end', showConfirmButton: false, timer: 3500, timerProgressBar: true });
+  Toast.fire({
+    icon: 'success',
+    title: data.length + ' data Posyandu lengkap diunduh',
+    text: skipped > 0 ? (skipped + ' belum lengkap dilewati · Sekolah/Ponpes tidak ikut') : 'Format sesuai template penerima manfaat Posyandu'
+  });
 }
 function hapusSatuGrup(groupKey) {
   const [instansi, pic] = groupKey.split('|');
