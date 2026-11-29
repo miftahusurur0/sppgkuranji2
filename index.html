@@ -176,7 +176,7 @@
     // 1) GANTI URL INI dengan URL Web App hasil Deploy Apps Script kamu
     //    (Deploy > New deployment > Web app > Execute as: Me > Who has access: Anyone > /exec)
     //    Hanya dipakai saat file ini berjalan di LUAR Apps Script (Blogger/Netlify).
-    window.APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzhPR9nr0qpJhiJx9_-1BJ6Q5NcYCNfaKy67yc_tXXABZkUV7r64iLkc2uFhiFet8it/exec';
+    window.APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyY3oKziyFoaJCfsWdUJvnbkeymevBynzGDHiqQUCw5O_QcfSJGtWaJASADweU6xwl0/exec';
 
     // 2) Peta nama fungsi server -> urutan nama parameter,
     //    HARUS SAMA PERSIS dengan switch(action) di Code.gs (doPost)
@@ -1051,6 +1051,16 @@ const notify = {
     .ma-cd-sep{font-size:1.2rem;font-weight:700;opacity:.6;color:#fff}
     [data-theme="dark"] .ma-cd-sep{color:#cbd5e1}
     @media (max-width:768px){.maint-announcement-bar{border-radius:12px;padding:10px 14px;margin:10px;flex-direction:column;text-align:center}.ma-badge{font-size:1rem;padding:6px 10px}.ma-cd-unit{min-width:40px;padding:3px 6px}.ma-cd-unit span{font-size:1rem}}
+    /* Mobile: pengumuman maintenance rata tengah dan rapi */
+    @media (max-width:768px){
+      .maint-announcement-bar{align-items:center;justify-content:center}
+      .ma-content{align-items:center;text-align:center;width:100%}
+      .ma-title{justify-content:center;width:100%;text-align:center}
+      .ma-text{width:100%;text-align:center}
+      .ma-countdown{justify-content:center;flex-wrap:wrap;gap:6px;width:100%}
+      .ma-cd-sep{display:none}
+      .ma-cd-unit{min-width:52px;padding:6px 8px}
+    }
     .bc-icon{font-size:1.3rem;color:#ffd966;filter:drop-shadow(0 0 5px rgba(255,217,102,.5));animation:pulseIcon 2s infinite}
     [data-theme="dark"] .bc-icon{color:#fde047}
     .bc-wrap{flex:1;overflow:hidden;mask-image:linear-gradient(to right,transparent,black 5%,black 95%,transparent);-webkit-mask-image:linear-gradient(to right,transparent,black 5%,black 95%,transparent)}
@@ -1335,6 +1345,13 @@ const notify = {
     .mnt-wrap.active::before{content:'';position:absolute;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(8px);z-index:50;border-radius:0;transition:opacity .4s}
     .mnt-msg{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(.9);background:var(--card);padding:40px 36px;border-radius:var(--r-xl);text-align:center;z-index:51;opacity:0;visibility:hidden;transition:all .4s;box-shadow:var(--sh-xl);border:1px solid var(--border);max-width:92%;width:460px}
     .mnt-wrap.active .mnt-msg{opacity:1;visibility:visible;transform:translate(-50%,-50%) scale(1)}
+    /* Maintenance: kartu bertumpuk di atas form Input Data (hanya area form, tab tetap bisa dipakai) */
+    .mnt-wrap.active::before{display:none}
+    #panelForm{position:relative}
+    #mntMsg{position:absolute;top:56px;left:50%;transform:translateX(-50%);width:min(560px,92%);margin:0;max-width:none;z-index:60;display:none;opacity:0;visibility:hidden}
+    #mntMsg.show{display:block;opacity:1;visibility:visible;transform:translateX(-50%)}
+    .mnt-wrap.active #panelForm::before{content:'';position:absolute;inset:0;background:rgba(15,23,42,.35);backdrop-filter:blur(3px);border-radius:inherit;z-index:50;pointer-events:none}
+    .mnt-wrap.active #panelForm > :not(#mntMsg){filter:blur(3px);opacity:.45;pointer-events:none;user-select:none}
     .maint-countdown-wrap{margin:20px 0;padding:16px;background:linear-gradient(135deg,#f1f5f9 0%,#e2e8f0 100%);border:1px solid #cbd5e1;border-radius:var(--r-lg);color:#1e293b}
     .maint-countdown-label{font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;color:#475569;display:flex;align-items:center;justify-content:center}
     .maint-countdown-timer{display:flex;justify-content:center;gap:12px}
@@ -2120,7 +2137,9 @@ const notify = {
         <!-- PANEL FORM (dibungkus mnt-wrap: HANYA panel Input Data yang terkena overlay Maintenance) -->
         <div class="mnt-wrap" id="mntWrap">
 
-        <!-- Maintenance msg -->
+        <!-- PANEL FORM -->
+        <div id="panelForm" class="mbg-panel">
+          <!-- Maintenance msg -->
         <div class="mnt-msg" id="mntMsg">
           <i class="ph ph-gear-six" style="font-size:46px;color:var(--primary);display:block;margin-bottom:14px"></i>
           <h5 class="fw-bold mb-2">SYSTEM MAINTENANCE</h5>
@@ -2154,8 +2173,6 @@ const notify = {
           </div>
         </div>
 
-        <!-- PANEL FORM -->
-        <div id="panelForm" class="mbg-panel">
           <!-- SUMMARY CONTAINER -->
           <div id="summaryContainer" class="glass-card mbg-stats-card mb-4" style="display:none; border-radius: var(--r-xl); padding: 24px;">
             <div class="text-center mb-4">
@@ -2329,6 +2346,7 @@ const notify = {
                     <option value="Laki-laki">Laki-laki</option>
                     <option value="Perempuan">Perempuan</option>
                   </select>
+                  <div id="jkErrMsg" class="small mt-1 d-none" style="color:#dc2626;font-weight:600"></div>
                 </div>
                 <div class="col-12">
   <label class="fml req">Nama Orang Tua / Wali <small class="text-danger" id="namaOrtuTagWajib">(Wajib)</small></label>
@@ -5026,8 +5044,8 @@ function saveCategoriesSettings() {
 // AGE RULES MANAGEMENT (Menu Kategori)
 // ============================================================
 const DEFAULT_AGE_RULES = {
-  'BALITA':  { minBln: 12, maxBln: 71  },
-  'ATS < 9': { minBln: 72, maxBln: 107 },
+  'BALITA':  { minBln: 6,  maxBln: 59  },
+  'ATS < 9': { minBln: 60, maxBln: 107 },
   'ATS < 18':{ minBln: 108,maxBln: 215 },
   'PAUD':    { minBln: 0,  maxBln: 72  },
   'TK':      { minBln: 48, maxBln: 72  },
@@ -5059,7 +5077,7 @@ function getMergedAgeRulesFront() {
     if (custom.hasOwnProperty(ck)) {
       const v = custom[ck];
       const minV = parseInt(v.minBln); const maxV = parseInt(v.maxBln);
-      if (!isNaN(minV) && !isNaN(maxV) && minV >= 0 && maxV >= minV) {
+      if (!isNaN(minV) && !isNaN(maxV) && minV >= 0 && maxV > 0 && maxV >= minV) {  // max 0 = tidak diatur
         merged[ck] = { minBln: minV, maxBln: maxV };
       }
     }
@@ -5908,6 +5926,7 @@ function applyMaintenance(status, msg, endTime) {
 
   if (status === 'Maintenance') {
     wrap.classList.add('active');
+    document.getElementById('mntMsg').classList.add('show');
     var msgEl = document.getElementById('mntMsgText');
     if (msgEl) msgEl.textContent = msg || 'Kami sedang meningkatkan kualitas layanan.';
     if (cdEl) cdEl.classList.remove('d-none');
@@ -5925,6 +5944,7 @@ function applyMaintenance(status, msg, endTime) {
     }
   } else {
     wrap.classList.remove('active');
+    document.getElementById('mntMsg').classList.remove('show');
     if (cdEl) cdEl.classList.add('d-none');
     stopMaintenanceCountdown();
     setMaintenanceFormLock(false);
@@ -6444,6 +6464,7 @@ function switchTab(t) {
   // Sembunyikan/tampilkan mntWrap (bungkus panelForm + overlay maintenance)
   // agar overlay Maintenance TIDAK muncul di tab Data Masuk
   document.getElementById('mntWrap').style.display = t === 'form' ? '' : 'none';
+  document.getElementById('mntMsg').style.display = t === 'form' ? '' : 'none';
   document.getElementById('panelData').style.display = t === 'data' ? 'block' : 'none';
   document.getElementById('tabForm').classList.toggle('active', t === 'form');
   document.getElementById('tabData').classList.toggle('active', t === 'data');
@@ -6852,6 +6873,12 @@ function updateEditSubKategori() {
   document.getElementById('editBumilWrap').classList.toggle('d-none', k !== 'BUMIL');
   document.getElementById('editBusuiWrap').classList.toggle('d-none', k !== 'BUSUI');
   const today = tanggalISOClient(new Date());
+  // BUMIL & BUSUI: jenis kelamin dikunci ke Perempuan
+  const jkEditEl = document.getElementById('edit_jk');
+  if (jkEditEl) {
+    if (k === 'BUMIL' || k === 'BUSUI') { jkEditEl.value = 'Perempuan'; jkEditEl.disabled = true; }
+    else jkEditEl.disabled = false;
+  }
   const wajibOrtuEdit = isOrtuWajibClient(k);
   document.getElementById('editNamaOrtuTag').textContent = wajibOrtuEdit ? '(Wajib)' : '(Opsional)';
   document.getElementById('editNikOrtuTag').textContent = wajibOrtuEdit ? '(Wajib)' : '(Opsional)';
@@ -7246,6 +7273,7 @@ function toggleForm() {
   s.classList.remove('d-none');
   if(k === 'BUMIL' || k === 'BUSUI') { document.getElementById('jk').value = 'Perempuan'; document.getElementById('jk').disabled = true; }
   else document.getElementById('jk').disabled = false;
+  cekJkKategoriUI();
   syncJumlah();
   checkAgeCategoryRule();
 }
@@ -7253,11 +7281,11 @@ function syncJumlah() {
   const jk = document.getElementById('jk').value;
   const jkCodeEl = document.getElementById('jkCode');
   if (jk === 'Laki-laki') {
-    jkCodeEl.textContent = '392';
+    jkCodeEl.textContent = 'L';
   } else if (jk === 'Perempuan') {
-    jkCodeEl.textContent = '64';
+    jkCodeEl.textContent = 'P';
   } else {
-    jkCodeEl.textContent = '0';
+    jkCodeEl.textContent = '-';
   }
 }
 // ============================================================
@@ -7951,8 +7979,8 @@ function _executeBatchUpload(itemsToSend, options) {
 // ============================================================
 // Rentang usia dalam bulan. min & max inklusif.
 const KATEGORI_AGE_RULES = {
-  'BALITA':  { minBln: 12, maxBln: 71  }, // 1 Thn 0 Bln - 5 Thn 11 Bln
-  'ATS < 9': { minBln: 72, maxBln: 107 }, // 6 Thn 0 Bln - 8 Thn 11 Bln
+  'BALITA':  { minBln: 6,  maxBln: 59  }, // 1 Thn 0 Bln - 5 Thn 11 Bln
+  'ATS < 9': { minBln: 60, maxBln: 107 }, // 6 Thn 0 Bln - 8 Thn 11 Bln
   'ATS < 18':{ minBln: 108,maxBln: 215 }, // 9 Thn 0 Bln - 17 Thn 11 Bln
   'PAUD':    { minBln: 0,  maxBln: 72  }, // 0 - 6 Tahun
   'TK':      { minBln: 48, maxBln: 72  }, // 4 - 6 Tahun (TK A 4-5, TK B 5-6)
@@ -8016,6 +8044,27 @@ function validateNikOrtuClient(nikRaw, nikPembandingRaw, label, labelPembanding)
     return 'Tanggal lahir NIK ' + label + ' (digit 7-12) tidak valid: ' + tgl + '. Pastikan bulan 01-12 dan tanggal 01-31 (perempuan +40).';
   if (nikOrtuBerulang(urut) || urut === '0000')
     return 'Nomor urut NIK ' + label + ' (digit 13-16) tidak valid: ' + urut + '.';
+  return '';
+}
+// Jenis kelamin dari NIK (digit 7-8): 01-31 = Laki-laki, 41-71 = Perempuan
+function jkDariNikClient(nikRaw) {
+  const nik = String(nikRaw == null ? '' : nikRaw).replace(/[^0-9]/g, '');
+  if (nik.length !== 16) return '';
+  const d = parseInt(nik.substring(6, 8), 10);
+  if (d >= 1 && d <= 31) return 'Laki-laki';
+  if (d >= 41 && d <= 71) return 'Perempuan';
+  return '';
+}
+// Tanggal lahir harus sesuai NIK (digit 7-12). Mengembalikan pesan error atau ''.
+function tglSesuaiNikClient(tgl, nikRaw) {
+  const nik = String(nikRaw == null ? '' : nikRaw).replace(/[^0-9]/g, '');
+  if (nik.length !== 16) return '';
+  const m = String(tgl || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return 'Tanggal lahir wajib diisi dan harus sesuai NIK.';
+  const hariNikRaw = parseInt(nik.substring(6, 8), 10);
+  const hariNik = hariNikRaw > 40 ? hariNikRaw - 40 : hariNikRaw;
+  if (hariNik !== parseInt(m[3], 10) || nik.substring(8, 10) !== m[2] || nik.substring(10, 12) !== m[1].substring(2, 4))
+    return 'Tanggal lahir tidak sesuai NIK. Menurut NIK: ' + nik.substring(6, 8) + '/' + nik.substring(8, 10) + '/' + nik.substring(10, 12) + ' (tanggal perempuan ditambah 40).';
   return '';
 }
 function tanggalISOClient(d) {
@@ -8256,6 +8305,18 @@ function _runNikDupCheck(nikStr, nikEl, statusEl, rowIndex, origNik, instansi, l
   }).cekNikGanda(nikStr, rowIndex, origNik, instansi);
 }
 
+// NIK Laki-laki tidak boleh untuk kategori BUMIL/BUSUI: kolom Jenis Kelamin ditandai merah dengan pesan
+function cekJkKategoriUI() {
+  const k = document.getElementById('ket').value;
+  const nikDigit = String(document.getElementById('nik').value || '').replace(/[^0-9]/g, '');
+  const jkEl = document.getElementById('jk');
+  const msg = document.getElementById('jkErrMsg');
+  const tolak = (k === 'BUMIL' || k === 'BUSUI') && nikDigit.length === 16 && jkDariNikClient(nikDigit) === 'Laki-laki';
+  jkEl.classList.toggle('is-invalid', tolak);
+  msg.classList.toggle('d-none', !tolak);
+  msg.textContent = tolak ? 'NIK menunjukkan Laki-laki, tidak bisa untuk kategori BUMIL/BUSUI.' : '';
+  return tolak;
+}
 function prosesNIK() {
   const n = document.getElementById('nik').value.trim();
   const s = document.getElementById('nikStatus');
@@ -8296,6 +8357,7 @@ function prosesNIK() {
   document.getElementById('tglLahir').value = `${fy}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
   document.getElementById('jk').value = jk;
   hitungUsia(); syncJumlah();
+  cekJkKategoriUI();
   _runNikDupCheck(nikStr, nik, s, null, '', instansi, 'NIK Terdeteksi');
 }
 function prosesNIK_Edit() {
@@ -8519,6 +8581,23 @@ function _proceedSimpan(instansi, pic, noHp, email, btn) {
   
   if(!data.nama) { Swal.fire('Info','Nama wajib diisi','info'); return; }
   const nikUtamaDigit = String(data.nik || '').replace(/[^0-9]/g, '');
+  const jkDariNikVal = jkDariNikClient(nikUtamaDigit);
+  if (jkDariNikVal) data.jk = jkDariNikVal;
+  // BUMIL & BUSUI: jenis kelamin selalu Perempuan
+  if (document.getElementById('ket').value === 'BUMIL' || document.getElementById('ket').value === 'BUSUI') {
+    if (jkDariNikVal === 'Laki-laki') {
+      Swal.fire({ icon: 'error', title: 'NIK Tidak Sesuai Kategori', text: 'NIK menunjukkan Laki-laki, tidak bisa untuk kategori BUMIL/BUSUI.', confirmButtonColor: '#ef4444', showCloseButton: true });
+      document.getElementById('nik').focus();
+      return;
+    }
+    data.jk = 'Perempuan';
+  }
+  const tglNikErr = tglSesuaiNikClient(document.getElementById('tglLahir').value, nikUtamaDigit);
+  if (tglNikErr) {
+    Swal.fire({ icon: 'error', title: 'Tanggal Lahir Tidak Sesuai NIK', text: tglNikErr, confirmButtonColor: '#ef4444', showCloseButton: true });
+    document.getElementById('tglLahir').focus();
+    return;
+  }
   const nikUtamaErr = nikUtamaDigit.length === 16 ? validateNikOrtuClient(nikUtamaDigit, '', 'Utama', '') : '';
   if (nikUtamaErr) {
     Swal.fire({ icon: 'error', title: 'NIK Tidak Valid', text: nikUtamaErr, confirmButtonColor: '#ef4444', showCloseButton: true });
@@ -8963,6 +9042,8 @@ function simpanEdit() {
   const editNikAnak = document.getElementById('edit_nikAnak').value.replace(/[^0-9]/g, '');
   const editTglLahirAnak = document.getElementById('edit_tglLahirAnak').value;
   const editChecks = [
+    ['edit_nik', ((ket === 'BUMIL' || ket === 'BUSUI') && jkDariNikClient(nikEdit) === 'Laki-laki') ? 'NIK menunjukkan Laki-laki, tidak bisa untuk kategori BUMIL/BUSUI.' : ''],
+    ['edit_tglLahir', tglSesuaiNikClient(document.getElementById('edit_tglLahir').value, nikEdit)],
     ['edit_nik', (nikEdit.replace(/[^0-9]/g, '').length === 16) ? validateNikOrtuClient(nikEdit.replace(/[^0-9]/g, ''), '', 'Utama', '') : ''],
     ['edit_namaOrangTua', (editOrtu || !isOrtuWajibClient(ket)) ? '' : 'Nama Orang Tua / Wali wajib diisi.'],
     ['edit_nikOrtu', (isOrtuWajibClient(ket) || editNikOrtu) ? validateNikOrtuClient(editNikOrtu, nikEdit, 'Orang Tua / Wali', 'anak') : '']
