@@ -176,7 +176,7 @@
     // 1) GANTI URL INI dengan URL Web App hasil Deploy Apps Script kamu
     //    (Deploy > New deployment > Web app > Execute as: Me > Who has access: Anyone > /exec)
     //    Hanya dipakai saat file ini berjalan di LUAR Apps Script (Blogger/Netlify).
-    window.APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyY3oKziyFoaJCfsWdUJvnbkeymevBynzGDHiqQUCw5O_QcfSJGtWaJASADweU6xwl0/exec';
+    window.APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxZdxzY3p9mAkZ8I3qR8k__4PVCcPNEc1z7zfYirYLsMngg9_xwZ-I7LG_flFpbBOyJ/exec';
 
     // 2) Peta nama fungsi server -> urutan nama parameter,
     //    HARUS SAMA PERSIS dengan switch(action) di Code.gs (doPost)
@@ -3676,6 +3676,7 @@ const notify = {
       </div>
       
       <div class="modal-body p-4">
+           <div id="editIssueBox" class="alert alert-danger py-2 px-3 mb-3 d-none" style="font-size:.85rem;border-radius:12px"></div>
         <input type="hidden" id="edit_rowIndex">
         
         <!-- KELOMPOK 1: IDENTITAS & KATEGORI -->
@@ -8971,6 +8972,13 @@ function bukaModalEdit(rowIndex) {
     document.getElementById('edit_nikAnak').value = data.nikAnak || '';
     document.getElementById('edit_tglLahirAnak').value = data.tglLahirAnak || '';
     updateEditSubKategori();
+    tampilkanMasalahEdit();
+    const modalEditEl = document.getElementById('modalEdit');
+    if (modalEditEl && !window._editIssueBound) {
+      modalEditEl.addEventListener('input', tampilkanMasalahEdit);
+      modalEditEl.addEventListener('change', tampilkanMasalahEdit);
+      window._editIssueBound = true;
+    }
     document.getElementById('edit_instansi').value = data.instansi || '';
     document.getElementById('edit_alamat').value = data.alamat || '';
     document.getElementById('edit_alergiNote').value = '';
@@ -8986,6 +8994,120 @@ function bukaModalEdit(rowIndex) {
     if(!editModal) editModal = new bootstrap.Modal(document.getElementById('modalEdit'));
     editModal.show();
   }).withFailureHandler(err => { Swal.close(); Swal.fire('Error', 'Gagal memuat data: ' + err.message, 'error'); }).getDataByRow(rowIndex);
+}
+// Masalah pada form edit: ditampilkan sebagai daftar di atas form dan kolom ditandai merah
+function labelFieldEdit(id) {
+  const label = {
+    edit_nik: 'NIK', edit_tglLahir: 'Tanggal Lahir', edit_jk: 'Jenis Kelamin', edit_namaOrangTua: 'Nama Orang Tua / Wali',
+    edit_nikOrtu: 'NIK Orang Tua / Wali', edit_hpht: 'HPHT', edit_namaAnak: 'Nama Anak', edit_nikAnak: 'NIK Anak',
+    edit_tglLahirAnak: 'Tanggal Lahir Anak', edit_nama: 'Nama Lengkap', edit_alamat: 'Alamat', edit_kelas: 'Kelas'
+  };
+  return label[id] || id;
+}
+function kumpulkanMasalahEdit() {
+  const v = id => (document.getElementById(id) ? document.getElementById(id).value : '');
+  const ket = String(v('edit_ket') || '').trim().toUpperCase();
+  const nikDigit = String(v('edit_nik') || '').replace(/[^0-9]/g, '');
+  const out = [];
+  if (isOrtuWajibClient(ket) && !String(v('edit_namaOrangTua')).trim())
+    out.push({ field: 'edit_namaOrangTua', msg: 'Nama Orang Tua / Wali wajib diisi.' });
+  const nikOrtu = String(v('edit_nikOrtu')).replace(/[^0-9]/g, '');
+  if (isOrtuWajibClient(ket) || nikOrtu) {
+    const e = validateNikOrtuClient(nikOrtu, nikDigit, 'Orang Tua / Wali', 'anak');
+    if (e) out.push({ field: 'edit_nikOrtu', msg: e });
+  }
+  if (ket === 'BUMIL') {
+    const e = validateTanggalRentangClient(v('edit_hpht'), 11, 'HPHT', '11 bulan');
+    if (e) out.push({ field: 'edit_hpht', msg: e });
+  }
+  if (ket === 'BUSUI') {
+    if (!String(v('edit_namaAnak')).trim()) out.push({ field: 'edit_namaAnak', msg: 'Nama Anak wajib diisi.' });
+    const eAnak = validateNikOrtuClient(String(v('edit_nikAnak')).replace(/[^0-9]/g, ''), nikDigit, 'Anak', 'ibu');
+    if (eAnak) out.push({ field: 'edit_nikAnak', msg: eAnak });
+    const eTgl = validateTanggalRentangClient(v('edit_tglLahirAnak'), 24, 'Tanggal Lahir Anak', '2 tahun');
+    if (eTgl) out.push({ field: 'edit_tglLahirAnak', msg: eTgl });
+  }
+  if (nikDigit.length === 16) {
+    const e = validateNikOrtuClient(nikDigit, '', 'Utama', '');
+    if (e) out.push({ field: 'edit_nik', msg: e });
+    if ((ket === 'BUMIL' || ket === 'BUSUI') && jkDariNikClient(nikDigit) === 'Laki-laki')
+      out.push({ field: 'edit_jk', msg: 'NIK menunjukkan Laki-laki, tidak bisa untuk kategori BUMIL/BUSUI.' });
+    const eTglNik = tglSesuaiNikClient(v('edit_tglLahir'), nikDigit);
+    if (eTglNik) out.push({ field: 'edit_tglLahir', msg: eTglNik });
+    // Jenis kelamin harus sesuai NIK (kecuali BUMIL/BUSUI laki-laki, sudah ditangani di atas)
+    const jkDariNikEdit = jkDariNikClient(nikDigit);
+    const jkFormEdit = v('edit_jk');
+    const sudahDitangani = (ket === 'BUMIL' || ket === 'BUSUI') && jkDariNikEdit === 'Laki-laki';
+    if (jkDariNikEdit && jkFormEdit && jkDariNikEdit !== jkFormEdit && !sudahDitangani)
+      out.push({ field: 'edit_jk', msg: 'Jenis Kelamin tidak sesuai NIK (NIK menunjukkan ' + jkDariNikEdit + ').' });
+  }
+  // ---- Aturan sesuai template import ----
+  const namaUtama = String(v('edit_nama')).trim();
+  if (!namaUtama) out.push({ field: 'edit_nama', msg: 'Nama Lengkap wajib diisi (huruf kapital).' });
+  else if (!/^[A-Za-z' \-]+$/.test(namaUtama)) out.push({ field: 'edit_nama', msg: 'Nama hanya boleh huruf, spasi, tanda - dan \'.' });
+  if (ket === 'BUSUI') {
+    const namaAnakEdit = String(v('edit_namaAnak')).trim();
+    if (namaAnakEdit && !/^[A-Za-z' \-]+$/.test(namaAnakEdit))
+      out.push({ field: 'edit_namaAnak', msg: 'Nama Anak hanya boleh huruf, spasi, tanda - dan \'.' });
+  }
+  const tglEdit = v('edit_tglLahir');
+  if (!tglEdit) out.push({ field: 'edit_tglLahir', msg: 'Tanggal Lahir wajib diisi (DD/MM/YYYY).' });
+  else {
+    const hariIni = tanggalISOClient(new Date());
+    if (tglEdit > hariIni) out.push({ field: 'edit_tglLahir', msg: 'Tanggal Lahir tidak boleh melebihi hari ini.' });
+    const usiaDariTgl = usiaStrDariTglClient(tglEdit);
+    const eUsia = validateUsiaKategori(ket, usiaDariTgl, 'edit_ket');
+    if (eUsia) out.push({ field: 'edit_tglLahir', msg: eUsia });
+  }
+  if (ket === 'BUSUI' && tglEdit && v('edit_tglLahirAnak') && v('edit_tglLahirAnak') <= tglEdit)
+    out.push({ field: 'edit_tglLahirAnak', msg: 'Tanggal lahir anak harus setelah tanggal lahir ibu.' });
+  if (!String(v('edit_alamat')).trim()) out.push({ field: 'edit_alamat', msg: 'Alamat wajib diisi.' });
+  const kelasDiizinkan = getAllowedKelasForKategoriClient(ket);
+  if (kelasDiizinkan) {
+    const kelasEdit = String(v('edit_kelas')).replace(/\D/g, '');
+    if (!kelasEdit) out.push({ field: 'edit_kelas', msg: 'Kelas wajib diisi untuk kategori ini (pilih ' + kelasDiizinkan.join(', ') + ').' });
+    else if (kelasDiizinkan.indexOf(kelasEdit) === -1)
+      out.push({ field: 'edit_kelas', msg: 'Kelas tidak sesuai kategori. Pilih ' + kelasDiizinkan.join(', ') + '.' });
+  }
+  return out;
+}
+function usiaStrDariTglClient(tgl) {
+  const m = String(tgl || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return '';
+  const t = new Date();
+  let bulan = (t.getFullYear() - parseInt(m[1], 10)) * 12 + (t.getMonth() + 1 - parseInt(m[2], 10)) - (t.getDate() < parseInt(m[3], 10) ? 1 : 0);
+  if (bulan < 0) return '';
+  if (bulan >= 12) {
+    const th = Math.floor(bulan / 12), sisa = bulan % 12;
+    return sisa ? th + ' Thn ' + sisa + ' Bln' : th + ' Thn';
+  }
+  return bulan + ' Bln';
+}
+
+function tampilkanMasalahEdit() {
+  const list = kumpulkanMasalahEdit();
+  const box = document.getElementById('editIssueBox');
+  ['edit_nik','edit_tglLahir','edit_jk','edit_namaOrangTua','edit_nikOrtu','edit_hpht','edit_namaAnak','edit_nikAnak','edit_tglLahirAnak','edit_nama','edit_alamat','edit_kelas'].forEach(function (id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('is-invalid');
+  });
+  list.forEach(function (x) {
+    const el = document.getElementById(x.field);
+    if (el) el.classList.add('is-invalid');
+  });
+  if (box) {
+    if (!list.length) {
+      box.classList.add('d-none');
+      box.innerHTML = '';
+    } else {
+      box.classList.remove('d-none');
+      box.innerHTML = '<div class="fw-bold mb-1"><i class="ph ph-warning-circle"></i> Perbaiki ' + list.length + ' hal berikut sebelum menyimpan:</div>' +
+        '<ul class="mb-0 ps-3">' + list.map(function (x) {
+          return '<li>' + esc(x.msg) + ' <span class="text-muted">(' + esc(labelFieldEdit(x.field)) + ')</span></li>';
+        }).join('') + '</ul>';
+    }
+  }
+  return list;
 }
 function simpanEdit() {
   if (!userEditEnabled && !isAdmin) {
@@ -9053,6 +9175,13 @@ function simpanEdit() {
     editChecks.push(['edit_namaAnak', editNamaAnak ? '' : 'Nama Anak wajib diisi.']);
     editChecks.push(['edit_nikAnak', validateNikOrtuClient(editNikAnak, nikEdit, 'Anak', 'ibu')]);
     editChecks.push(['edit_tglLahirAnak', validateTanggalRentangClient(editTglLahirAnak, 24, 'Tanggal Lahir Anak', '2 tahun')]);
+  }
+  const masalahEdit = tampilkanMasalahEdit();
+  if (masalahEdit.length) {
+    Swal.fire({ icon: 'error', title: 'Data Belum Sesuai', text: masalahEdit.map(function (x) { return x.msg; }).join(' '), confirmButtonColor: '#ef4444', showCloseButton: true });
+    const fokus = document.getElementById(masalahEdit[0].field);
+    if (fokus) fokus.focus();
+    return;
   }
   const gagalEdit = editChecks.find(function (c) { return c[1]; });
   if (gagalEdit) {
