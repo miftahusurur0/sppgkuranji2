@@ -89,6 +89,13 @@
     .db-data-row.is-kurang:hover{background:rgba(245,158,11,.1);border-color:#f59e0b}
     .db-data-row.is-kurang .db-row-avatar{background:linear-gradient(135deg,#f59e0b,#d97706);box-shadow:0 2px 6px rgba(245,158,11,.3)}
     .db-data-row.is-dup.is-kurang{border-left-color:#ef4444}
+    /* Usia tidak sesuai kategori: diredupkan dan ditaruh di bawah. Tombol edit/hapus tetap aktif. */
+    .db-data-row.is-usia-lewat,.list-li.is-usia-lewat{opacity:.55;filter:grayscale(.35);border-style:dashed}
+    .db-data-row.is-usia-lewat:hover,.list-li.is-usia-lewat:hover{opacity:.9}
+    .usia-lewat-badge{display:inline-flex;align-items:center;gap:4px;background:#64748b;color:#fff;font-size:.66rem;font-weight:700;padding:2px 8px;border-radius:999px}
+    .usia-lewat-section{margin-top:18px;padding-top:12px;border-top:2px dashed var(--border)}
+    .usia-lewat-head{font-size:.8rem;font-weight:700;color:#64748b;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+    .usia-lewat-divider{color:#64748b !important;background:rgba(100,116,139,.08) !important}
     .list-li.is-dup{background:rgba(239,68,68,.06)!important;border-left:4px solid #ef4444!important}
     .list-li.is-dup .avatar{background:#fee2e2!important;color:#dc2626!important;border:1px solid rgba(239,68,68,.35)}
     .dup-badge{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:999px;font-size:.63rem;font-weight:800;background:#fee2e2;color:#dc2626;border:1px solid #fca5a5;letter-spacing:.02em;cursor:pointer;white-space:nowrap;animation:pulseSoft 2s infinite}
@@ -176,7 +183,7 @@
     // 1) GANTI URL INI dengan URL Web App hasil Deploy Apps Script kamu
     //    (Deploy > New deployment > Web app > Execute as: Me > Who has access: Anyone > /exec)
     //    Hanya dipakai saat file ini berjalan di LUAR Apps Script (Blogger/Netlify).
-    window.APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxZdxzY3p9mAkZ8I3qR8k__4PVCcPNEc1z7zfYirYLsMngg9_xwZ-I7LG_flFpbBOyJ/exec';
+    window.APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwGXnvNCo-1qOC-12BstpepszVUnaMRBmjaQXpJxphNMZ3qX4-FWWVZSprQueE8BGWv/exec';
 
     // 2) Peta nama fungsi server -> urutan nama parameter,
     //    HARUS SAMA PERSIS dengan switch(action) di Code.gs (doPost)
@@ -190,20 +197,20 @@
       getSignatureSettings: [],
       saveSignatureSettings: ['settings', 'adminPassword'],
       getInstansiSummary: ['instansi', 'pic'],
-      getTodayInputs: ['instansi', 'pic'],
+      getTodayInputs: ['instansi', 'pic', 'adminPassword', 'picToken'],
       getInstansiPicMapping: ['instansi'],
       validateInstansiPic: ['instansi', 'pic'],
-      getDataByRow: ['rowIndex'],
+      getDataByRow: ['rowIndex', 'adminPassword', 'picToken', 'expectedRecordId'],
       simpanData: ['data', 'adminPassword'],
       simpanDataBatch: ['dataArray', 'options', 'adminPassword'],
       preCheckNikBatch: ['dataArray'],
-      updateDataPendataan: ['data', 'rowIndex', 'adminPassword'],
+      updateDataPendataan: ['data', 'rowIndex', 'adminPassword', 'picToken'],
       hapusDataBaris: ['rowIndex', 'adminPassword'],
-      hapusDataBarisUser: ['rowIndex', 'instansi', 'pic', 'adminPassword'],
+      hapusDataBarisUser: ['rowIndex', 'instansi', 'pic', 'adminPassword', 'picToken', 'recordId'],
       hapusSemuaDataInstansi: ['instansi', 'adminPassword'],
       bulkRenameInstansiPic: ['oldInstansi', 'oldPic', 'newInstansi', 'newPic', 'adminPassword'],
       getAllDataForAdmin: ['adminPassword'],
-      scanAllNIKDuplicates: [],
+      scanAllNIKDuplicates: ['adminPassword'],
       cekNikGanda: ['id', 'excludeRow', 'excludeId', 'currentInstansi'],
       changeAdminCredentials: ['newUsername', 'newPassword', 'adminPassword'],
       normalisasiUsiaDB: ['adminPassword'],
@@ -214,10 +221,11 @@
       getMaintenanceScheduleFromDB: ['adminPassword'],
       getMaintenanceSchedulePublic: [],
       clearMaintenanceScheduleFromDB: ['adminPassword'],
-      saveInstansiContact: ['instansi', 'pic', 'noHp', 'email', 'kodeVerifikasi'],
+      saveInstansiContact: ['instansi', 'pic', 'noHp', 'email', 'kodeVerifikasi', 'adminPassword', 'picToken'],
       cekEmailTerdaftar: ['email'],
       mintaKodeVerifikasiEmail: ['email'],
-      getRiwayatByInstansiPic: ['instansi', 'pic', 'limit']
+      getRiwayatByInstansiPic: ['instansi', 'pic', 'limit', 'adminPassword', 'picToken'],
+      startPicSession: ['instansi', 'pic'],
     };
 
     function callServer(action, args, successCb, failureCb) {
@@ -2097,7 +2105,7 @@ const notify = {
               </div>
               <div class="col-sm-6 col-md-4">
                 <label class="fml"><i class="ph ph-envelope me-1" style="color:var(--primary)"></i>Email <small class="text-danger fw-normal" style="font-size:.6rem">(Wajib)</small></label>
-                <input type="email" class="form-control" id="emailPelapor" placeholder="contoh@email.com" onchange="saveToLocal();onContactFieldInput();cekEmailBaru();" oninput="onContactFieldInput();">
+                <div style="position:relative"><input type="email" class="form-control" id="emailPelapor" placeholder="contoh@email.com" style="padding-right:38px" onchange="saveToLocal();onContactFieldInput();cekEmailBaru();" oninput="onContactFieldInput();"><span id="emailVerifiedBadge" class="d-none" title="Email terverifikasi" style="position:absolute;right:11px;top:50%;transform:translateY(-50%);color:#16a34a;font-size:1.15rem;pointer-events:none"><i class="ph ph-check-circle"></i></span></div>
                 <small id="emailAutoStatus" class="text-muted d-none" style="font-size:.65rem"><i class="ph ph-check-circle" style="color:var(--success)"></i> <span></span></small>
                 <div id="emailVerifWrap" class="d-none mt-1">
                   <small id="emailVerifStatus" class="d-block mb-1" style="font-size:.7rem"></small>
@@ -3897,6 +3905,8 @@ let userEditEnabled = true; // Apakah admin mengizinkan user mengubah data (defa
 let allDataCache = [], allAdminData = [];
 let expandedInstansi = new Set();
 let currentPass = "";
+let currentPicToken = sessionStorage.getItem("mbg_pic_token") || "";
+let currentPicScope = sessionStorage.getItem("mbg_pic_scope") || "";
 let currentUser = "";
 let isAdmin = false;
 let editModal = null, invoiceModal = null;
@@ -4044,16 +4054,12 @@ window.onload = function() {
   const handleInputChange = () => { 
     refreshSummary(); 
     if(document.getElementById('tabData').classList.contains('active')) {
-      refreshData();
-      loadUserRiwayat();
+      if (isAdmin || currentPicToken) { refreshData(); loadUserRiwayat(); }
     } else {
       const i = instansiInput.value.trim();
       const p = picInput.value.trim();
       if(i && p) {
-        google.script.run.withSuccessHandler(d => {
-          allDataCache = d || [];
-          cekNikKosongPadaData(allDataCache, i, p);
-        }).getTodayInputs(i, p);
+        if (isAdmin || currentPicToken) refreshData();
       }
     }
     autoFillNoHp();
@@ -4204,24 +4210,41 @@ function markKontakAsSaved(noHp, email) {
 // Cek apakah email sudah terdaftar; jika baru, tampilkan kolom kode verifikasi.
 function cekEmailBaru() {
   const email = document.getElementById('emailPelapor').value.trim().toLowerCase();
+  const emailEl = document.getElementById('emailPelapor');
   const wrap = document.getElementById('emailVerifWrap');
   const status = document.getElementById('emailVerifStatus');
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { wrap.classList.add('d-none'); return; }
+  const badge = document.getElementById('emailVerifiedBadge');
+  const kodeEl = document.getElementById('kodeVerifikasi');
+  const btnKode = document.getElementById('btnMintaKode');
+  const setVerified = function (on) {
+    if (badge) badge.classList.toggle('d-none', !on);
+    if (emailEl) emailEl.style.borderColor = on ? '#16a34a' : '';
+  };
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    wrap.classList.add('d-none'); setVerified(false); return;
+  }
   google.script.run
     .withSuccessHandler(function (r) {
-      if (!r || !r.success) { wrap.classList.add('d-none'); return; }
+      if (!r || !r.success) { wrap.classList.add('d-none'); setVerified(false); return; }
       wrap.classList.remove('d-none');
       if (r.terdaftar) {
-        status.innerHTML = '<span style="color:var(--success)"><i class="ph ph-check-circle"></i> Email sudah terdaftar, tidak perlu kode verifikasi.</span>';
-        document.getElementById('kodeVerifikasi').classList.add('d-none');
-        document.getElementById('btnMintaKode').classList.add('d-none');
+        // Email sudah terverifikasi sebelumnya -> ceklis hijau
+        setVerified(true);
+        status.innerHTML = '<span style="color:#16a34a;font-weight:600"><i class="ph ph-check-circle"></i> Email sudah terverifikasi.</span>';
+        kodeEl.classList.add('d-none'); btnKode.classList.add('d-none');
+      } else if (!isPairBaru()) {
+        // Instansi + PIC sudah terdaftar: email baru tidak perlu kode verifikasi
+        setVerified(false);
+        status.innerHTML = '<span class="text-muted"><i class="ph ph-info"></i> Instansi & PIC sudah terdaftar, verifikasi email tidak diperlukan.</span>';
+        kodeEl.classList.add('d-none'); btnKode.classList.add('d-none');
       } else {
-        status.innerHTML = '<span class="text-danger"><i class="ph ph-warning"></i> Email baru. Minta kode verifikasi ke admin.</span>';
-        document.getElementById('kodeVerifikasi').classList.remove('d-none');
-        document.getElementById('btnMintaKode').classList.remove('d-none');
+        // Instansi / PIC baru: wajib kode verifikasi dari admin
+        setVerified(false);
+        status.innerHTML = '<span class="text-danger"><i class="ph ph-warning"></i> Instansi/PIC baru. Minta kode verifikasi ke admin.</span>';
+        kodeEl.classList.remove('d-none'); btnKode.classList.remove('d-none');
       }
     })
-    .withFailureHandler(function () { wrap.classList.add('d-none'); })
+    .withFailureHandler(function () { wrap.classList.add('d-none'); setVerified(false); })
     .cekEmailTerdaftar(email);
 }
 function mintaKodeVerifikasi() {
@@ -4248,7 +4271,7 @@ function simpanKontakInstansi() {
   const email = document.getElementById('emailPelapor').value.trim();
 
   if (!instansi || !pic) { Swal.fire('Info', 'Isi Nama Instansi dan PIC Kader terlebih dahulu', 'info'); return; }
-  if (!noHpRaw && !email) { Swal.fire('Info', 'Isi No HP atau Email terlebih dahulu', 'info'); return; }
+  if (!noHpRaw || !email) { Swal.fire('Info', 'No HP / WhatsApp dan Email wajib diisi', 'info'); return; }
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { Swal.fire('Info', 'Format email tidak valid', 'info'); return; }
 
   const noHp = getFormattedNoHp();
@@ -4324,7 +4347,7 @@ function _doSimpanKontak(instansi, pic, noHp, email) {
       btn.innerHTML = origHtml;
       Swal.fire('Error', 'Gagal terhubung ke server: ' + (err.message || ''), 'error');
     })
-    .saveInstansiContact(instansi, pic, noHp, email, (document.getElementById('kodeVerifikasi').value || '').trim());
+    .saveInstansiContact(instansi, pic, noHp, email, (document.getElementById('kodeVerifikasi').value || '').trim(), isAdmin ? currentPass : '', isAdmin ? '' : currentPicToken);
 }
 
 // ============================================================
@@ -4394,7 +4417,7 @@ function autoFillNoHp() {
       }
     })
     .withFailureHandler(function(){})
-    .getTodayInputs(instansi, pic);
+    .getTodayInputs(instansi, pic, isAdmin ? currentPass : '', currentPicToken);
 }
 
 function _applyNoHpAutofill(noHpEl, val, source) {
@@ -4459,6 +4482,10 @@ function formatNoHp(el) {
 let _instansiPicCache = {}; // cache: instansi_uppercase => [{pic, noHp, email}]
 let _instansiPicTimer = null;
 let _instansiPicValidState = { instansiValid: null, picValid: null, checking: false };
+// Verifikasi email hanya diperlukan untuk Instansi + PIC yang BELUM terdaftar
+function isPairBaru() {
+  return !(_instansiPicValidState.instansiValid === true && _instansiPicValidState.picValid === true);
+}
 
 /* Debounced oninput check — hanya trigger validasi saat user selesai mengetik */
 let _debounceInstansiTimer = null;
@@ -6485,6 +6512,8 @@ function toggleMbgUtil() {
 }
 
 function updateIdpStatusBadge() {
+  clearTimeout(window._cekEmailT);
+  window._cekEmailT = setTimeout(function () { if (typeof cekEmailBaru === 'function') cekEmailBaru(); }, 900);
   const badge = safeEl('idpStatusBadge');
   if (!badge) return;
   const instansi = safeVal('instansi').trim();
@@ -6633,6 +6662,27 @@ function toggleDetailPerKategori() {
     if(btnIcon && btnIcon.classList.contains('ph-eye-slash')) btnIcon.classList.replace('ph-eye-slash', 'ph-eye');
   }
 }
+function ensurePicLogin(instansi, pic, callback) {
+  if (isAdmin && currentPass) { callback(''); return; }
+  const key = 'mbg_pic_auth_' + btoa(unescape(encodeURIComponent(String(instansi).trim().toUpperCase() + '|' + String(pic).trim().toUpperCase())));
+  const scope = String(instansi).trim().toUpperCase() + '|' + String(pic).trim().toUpperCase();
+  const saved = sessionStorage.getItem(key) || (currentPicScope === scope ? currentPicToken : '');
+  if (saved) { currentPicToken = saved; currentPicScope = scope; callback(saved); return; }
+  google.script.run.withSuccessHandler(function(r) {
+    if (!r || !r.success || !r.token) {
+      Swal.fire('Akses PIC diperlukan', (r && r.message) || 'Instansi atau PIC tidak ditemukan.', 'warning');
+      return;
+    }
+    currentPicToken = r.token; currentPicScope = scope;
+    sessionStorage.setItem('mbg_pic_token', r.token);
+    sessionStorage.setItem('mbg_pic_scope', scope);
+    sessionStorage.setItem(key, r.token);
+    callback(r.token);
+  }).withFailureHandler(function(err) {
+    Swal.fire('Error', err.message || 'Gagal membuka sesi PIC.', 'error');
+  }).startPicSession(instansi, pic);
+}
+
 function refreshData() {
   const instansi = document.getElementById('instansi').value.trim();
   const pic = document.getElementById('pic').value.trim();
@@ -6643,7 +6693,9 @@ function refreshData() {
     return;
   }
   el.innerHTML = `<div class="text-center py-5"><div class="spinner-border text-primary spinner-border-sm"></div><br><small class="text-muted mt-2 d-block">Memuat data...</small></div>`;
+  ensurePicLogin(instansi, pic, function(picToken) {
   google.script.run.withSuccessHandler(d => {
+    if (d && d.unauthorized) { currentPicToken = ''; currentPicScope = ''; sessionStorage.removeItem('mbg_pic_token'); sessionStorage.removeItem('mbg_pic_scope'); sessionStorage.removeItem('mbg_pic_auth_' + btoa(unescape(encodeURIComponent(instansi.trim().toUpperCase() + '|' + pic.trim().toUpperCase())))); ensurePicLogin(instansi, pic, function(){ refreshData(); }); return; }
     allDataCache = d || [];
     document.getElementById('todayCount').textContent = allDataCache.length;
     renderUserTable(allDataCache);
@@ -6668,7 +6720,8 @@ function refreshData() {
       // Tetap cek global untuk instansi ini (mungkin data di PIC lain)
       cekDuplikatSetelahIdentitas(instansi, pic, []);
     }
-  }).getTodayInputs(instansi, pic);
+  }).getTodayInputs(instansi, pic, isAdmin ? currentPass : '', picToken);
+  });
 }
 function filterData() {
   const q = document.getElementById('searchInput').value.toLowerCase();
@@ -6891,6 +6944,8 @@ function renderUserTable(arr) {
   // Data yang belum lengkap (merah) ditampilkan paling atas agar mudah diperbaiki
   if (arr && arr.length) {
     arr = [...arr].sort(function (a, b) {
+      const la = usiaLewatKategori(a) ? 1 : 0, lb = usiaLewatKategori(b) ? 1 : 0;
+      if (la !== lb) return la - lb; // usia tidak sesuai selalu di bawah
       return (b.kurang && b.kurang.length ? 1 : 0) - (a.kurang && a.kurang.length ? 1 : 0);
     });
   }
@@ -6945,9 +7000,10 @@ function renderUserTable(arr) {
     }
   }
 
+  const _renderGroupsUser = function (lista) {
   const groups = {};
-  arr.forEach(item => { const cat = item.ket||item.kategori||'Lainnya'; if(!groups[cat]) groups[cat]=[]; groups[cat].push(item); });
-  let html = '<div class="data-grid">';
+  lista.forEach(item => { const cat = item.ket||item.kategori||'Lainnya'; if(!groups[cat]) groups[cat]=[]; groups[cat].push(item); });
+  let html = '';
   Object.keys(groups).sort().forEach(cat => {
     const catDupCount = groups[cat].filter(it => !!getUserDupInfo(it.nik, localNikMap)).length;
     const catDupPill = catDupCount > 0
@@ -6982,11 +7038,13 @@ function renderUserTable(arr) {
         ? `<span class="kurang-badge" title="Belum diisi: ${esc(kurangList.join(', '))}"><i class="ph ph-warning-circle"></i> Belum Lengkap</span>`
         : '';
       const kelasVal = item.kelas && item.kelas !== '-' && !isKategoriPosyanduClient(item.ket || item.kategori) ? `<span style="background:rgba(99,102,241,.12);color:#4f46e5;font-weight:700;padding:1px 6px;border-radius:6px;font-size:.66rem">Kelas ${esc(item.kelas)}</span>•` : '';
-      html += `<li class="list-li${isDup ? ' is-dup' : ''}${kurangList.length ? ' is-kurang' : ''}"><div class="d-flex align-items-center flex-1 min-w-0"><div class="avatar">${init}</div><div style="flex:1;min-width:0"><div class="pname d-flex align-items-center flex-wrap gap-1"><span>${esc(item.nama)}${alWarn}</span>${dupBadgeHtml}${kurangBadgeHtml}</div><div class="pmeta">${kelasVal}<span style="${isDup ? 'color:#dc2626;font-weight:700' : ''}">${item.nik||'-'}</span>•<span>${usiaDisplay}</span>${isDup && dInfo.isCrossInstansi ? `•<span style="color:#dc2626;font-weight:600"><i class="ph ph-buildings"></i> ${esc(otherInst)}</span>` : ''}</div></div></div><div class="act-grp">${gIcon}${editBtn}${delBtn}</div></li>`;
+      html += `<li class="list-li${isDup ? ' is-dup' : ''}${kurangList.length ? ' is-kurang' : ''}${usiaLewatKategori(item) ? ' is-usia-lewat' : ''}"><div class="d-flex align-items-center flex-1 min-w-0"><div class="avatar">${init}</div><div style="flex:1;min-width:0"><div class="pname d-flex align-items-center flex-wrap gap-1"><span>${esc(item.nama)}${alWarn}</span>${dupBadgeHtml}${kurangBadgeHtml}${usiaLewatKategori(item) ? '<span class="usia-lewat-badge"><i class="ph ph-clock-counter-clockwise"></i> Usia tidak sesuai</span>' : ''}</div><div class="pmeta">${kelasVal}<span style="${isDup ? 'color:#dc2626;font-weight:700' : ''}">${item.nik||'-'}</span>•<span>${usiaDisplay}</span>${isDup && dInfo.isCrossInstansi ? `•<span style="color:#dc2626;font-weight:600"><i class="ph ph-buildings"></i> ${esc(otherInst)}</span>` : ''}</div></div></div><div class="act-grp">${gIcon}${editBtn}${delBtn}</div></li>`;
     });
     html += '</ul></div>';
   });
-  html += '</div>';
+  return html;
+  };
+  const html = '<div class="data-grid">' + _renderGroupsUser(arr) + '</div>';
   el.innerHTML = html;
 }
 
@@ -7067,7 +7125,7 @@ function hapusDataUser(idx) {
         Swal.close();
         Swal.fire('Error', 'Gagal menghapus: ' + (err && err.message ? err.message : err), 'error');
       })
-      .hapusDataBarisUser(idx, instansi, pic, isAdmin ? currentPass : '');
+      .hapusDataBarisUser(idx, instansi, pic, isAdmin ? currentPass : '', isAdmin ? '' : currentPicToken, dataItem ? dataItem.recordId : '');
   });
 }
 function scanDuplikatGlobal(){ return scanNIKDuplicates(); }
@@ -7152,7 +7210,7 @@ function scanNIKDuplicates() {
         if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     });
-  }).scanAllNIKDuplicates();
+  }).scanAllNIKDuplicates(isAdmin ? currentPass : '');
 }
 // ============================================================
 // ATURAN KELAS WAJIB UNTUK KATEGORI SEKOLAH
@@ -7325,29 +7383,59 @@ function _isiBarisExport(item, no) {
   };
 }
 function _sheetDari(rows, kolom) {
-  const ws = XLSX.utils.json_to_sheet(rows, { header: kolom.concat(['Instansi', 'PIC', 'Tanggal Input']) });
-  ws['!cols'] = kolom.concat(['Instansi', 'PIC', 'Tanggal Input']).map(k => ({ wch: Math.max(12, Math.min(40, k.length + 2)) }));
+  const info = ['Instansi', 'PIC', 'Tanggal Input'];
+  const urutan = ['No'].concat(kolom, info); // No selalu paling kiri
+  const ws = XLSX.utils.json_to_sheet(rows, { header: urutan });
+  ws['!cols'] = urutan.map(k => ({ wch: Math.max(8, Math.min(40, k.length + 2)) }));
   return ws;
 }
-
-function downloadExcelDataMasuk() {
+function _isSdmKategori(kategori) {
+  const s = String(kategori || '').trim().toUpperCase();
+  return s === 'GURU' || s === 'TENAGA PENDIDIK';
+}
+function _kolomSdm() {
+  return _kolomSekolah().filter(function (k) { return k !== 'Kelas (Khusus Sekolah)'; }); // SDM tidak memakai Kelas
+}
+function unduhExcelDataMasukDenganMode(mode) {
   if (typeof XLSX === 'undefined') { Swal.fire('Error', 'Pustaka Excel belum termuat. Coba refresh halaman lalu ulangi.', 'error'); return; }
-  if (!allDataCache || !allDataCache.length) { Swal.fire('Info', 'Tidak ada data untuk diunduh.', 'info'); return; }
-
+  let sumber = allDataCache || [];
+  if (mode === 'lengkap') sumber = sumber.filter(function (it) { return !(it.kurang && it.kurang.length); });
+  if (!sumber.length) {
+    Swal.fire('Info', mode === 'lengkap' ? 'Tidak ada data yang sudah lengkap untuk diunduh.' : 'Tidak ada data untuk diunduh.', 'info');
+    return;
+  }
   const instansi = (document.getElementById('instansi') || {}).value || '';
-  const pos = allDataCache.filter(it => isKategoriPosyanduClient(it.ket || it.kategori));
-  const sek = allDataCache.filter(it => !isKategoriPosyanduClient(it.ket || it.kategori));
+  const kat = function (it) { return it.ket || it.kategori || ''; };
+  const pos = sumber.filter(function (it) { return isKategoriPosyanduClient(kat(it)); });
+  const sdm = sumber.filter(function (it) { return !isKategoriPosyanduClient(kat(it)) && _isSdmKategori(kat(it)); });
+  const sek = sumber.filter(function (it) { return !isKategoriPosyanduClient(kat(it)) && !_isSdmKategori(kat(it)); });
   const wb = XLSX.utils.book_new();
-  if (pos.length) {
-    XLSX.utils.book_append_sheet(wb, _sheetDari(pos.map((it, i) => _isiBarisExport(it, i + 1)), _kolomPosyandu()), 'Data Posyandu');
-  }
-  if (sek.length) {
-    XLSX.utils.book_append_sheet(wb, _sheetDari(sek.map((it, i) => _isiBarisExport(it, i + 1)), _kolomSekolah()), 'Data Sekolah-Ponpes');
-  }
-
+  if (pos.length) XLSX.utils.book_append_sheet(wb, _sheetDari(pos.map(function (it, i) { return _isiBarisExport(it, i + 1); }), _kolomPosyandu()), 'Data Posyandu');
+  if (sek.length) XLSX.utils.book_append_sheet(wb, _sheetDari(sek.map(function (it, i) { return _isiBarisExport(it, i + 1); }), _kolomSekolah()), 'Data Sekolah-Ponpes');
+  if (sdm.length) XLSX.utils.book_append_sheet(wb, _sheetDari(sdm.map(function (it, i) { return _isiBarisExport(it, i + 1); }), _kolomSdm()), 'Data SDM');
   const safeInstansi = (instansi.trim() || 'Data').replace(/[^a-zA-Z0-9]+/g, '_');
   const tanggal = new Date().toISOString().split('T')[0];
-  XLSX.writeFile(wb, `Data_Masuk_${safeInstansi}_${tanggal}.xlsx`);
+  XLSX.writeFile(wb, 'Data_Masuk_' + safeInstansi + '_' + (mode === 'lengkap' ? 'Lengkap' : 'Semua') + '_' + tanggal + '.xlsx');
+}
+function downloadExcelDataMasuk() {
+  if (!allDataCache || !allDataCache.length) { Swal.fire('Info', 'Tidak ada data untuk diunduh.', 'info'); return; }
+  Swal.fire({
+    icon: 'question',
+    title: 'Unduh Excel',
+    text: 'Pilih data yang ingin diunduh',
+    showDenyButton: true,
+    showCancelButton: true,
+    confirmButtonText: '<i class="ph ph-check-circle"></i> Data Lengkap',
+    confirmButtonColor: '#16a34a',
+    denyButtonText: '<i class="ph ph-files"></i> Semua Data',
+    denyButtonColor: '#6366f1',
+    cancelButtonText: 'Batal',
+    cancelButtonColor: '#64748b',
+    reverseButtons: true
+  }).then(function (r) {
+    if (r.isConfirmed) unduhExcelDataMasukDenganMode('lengkap');
+    else if (r.isDenied) unduhExcelDataMasukDenganMode('semua');
+  });
 }
 
 // ============================================================
@@ -7998,6 +8086,18 @@ function usiaStrToBulanForm(usiaStr) {
   return -1;
 }
 
+// Data dianggap tidak sesuai bila usianya di luar aturan kategori (BALITA, ATS, dst).
+function usiaLewatKategori(item) {
+  if (!item) return false;
+  const kat = String(item.ket || item.kategori || '').trim().toUpperCase();
+  const rule = KATEGORI_AGE_RULES[kat];
+  if (!rule) return false;
+  const usiaStr = usiaStrDariTglClient(item.tglLahir) || item.usia || '';
+  const bln = usiaStrToBulanForm(usiaStr);
+  if (bln < 0) return false;
+  return bln < rule.minBln || bln > rule.maxBln;
+}
+
 function formatBulanUsia(bln) {
   const th = Math.floor(bln / 12), bl = bln % 12;
   if (th > 0 && bl > 0) return th + ' Thn ' + bl + ' Bln';
@@ -8064,8 +8164,11 @@ function tglSesuaiNikClient(tgl, nikRaw) {
   if (!m) return 'Tanggal lahir wajib diisi dan harus sesuai NIK.';
   const hariNikRaw = parseInt(nik.substring(6, 8), 10);
   const hariNik = hariNikRaw > 40 ? hariNikRaw - 40 : hariNikRaw;
-  if (hariNik !== parseInt(m[3], 10) || nik.substring(8, 10) !== m[2] || nik.substring(10, 12) !== m[1].substring(2, 4))
-    return 'Tanggal lahir tidak sesuai NIK. Menurut NIK: ' + nik.substring(6, 8) + '/' + nik.substring(8, 10) + '/' + nik.substring(10, 12) + ' (tanggal perempuan ditambah 40).';
+  if (hariNik !== parseInt(m[3], 10) || nik.substring(8, 10) !== m[2] || nik.substring(10, 12) !== m[1].substring(2, 4)) {
+    const thn2 = parseInt(nik.substring(10, 12), 10) > (new Date().getFullYear() % 100) ? '19' + nik.substring(10, 12) : '20' + nik.substring(10, 12);
+    const tglNik = (hariNik < 10 ? '0' : '') + hariNik + '/' + nik.substring(8, 10) + '/' + thn2;
+    return 'Tanggal lahir tidak sesuai NIK. Menurut NIK: ' + tglNik + (hariNikRaw > 40 ? ' (perempuan: tanggal dikurangi 40)' : '') + '. Pada form: ' + m[3] + '/' + m[2] + '/' + m[1] + '.';
+  }
   return '';
 }
 function tanggalISOClient(d) {
@@ -8408,6 +8511,10 @@ function simpan() {
   const email = document.getElementById('emailPelapor').value.trim();
   const btn = document.getElementById('btnSimpanData');
   if(!instansi || !pic) { Swal.fire('Info','Isi Nama Instansi dan PIC Kader terlebih dahulu','info'); return; }
+  if (!document.getElementById('noHp').value.trim() || !email) {
+    Swal.fire({ icon: 'warning', title: 'Data Belum Lengkap', html: 'Nama Instansi, Nama PIC / Kader, <strong>No HP / WhatsApp</strong> dan <strong>Email</strong> wajib diisi.', confirmButtonColor: '#6366f1' });
+    return;
+  }
 
   // === VALIDASI INSTANSI + PIC ===
   const validCheck = _checkInstansiPicBeforeSimpan(instansi, pic);
@@ -8737,6 +8844,7 @@ function cekNikKosongPadaData(data, instansi, pic) {
  * Hanya ditampilkan 1x per sesi (sessionStorage) per pasangan instansi+PIC.
  */
 function cekDuplikatSetelahIdentitas(instansi, pic, localData) {
+  if (!isAdmin) return; // hasil scan global memuat identitas lintas instansi; khusus Admin
   try {
     instansi = String(instansi || '').trim();
     pic = String(pic || '').trim();
@@ -8848,6 +8956,8 @@ function cekDuplikatSetelahIdentitas(instansi, pic, localData) {
             cancelButtonColor: '#64748b',
             reverseButtons: true,
             customClass: { popup: 'nik-duplikat-popup' },
+            showClass: { popup: '' },
+            hideClass: { popup: '' },
             allowOutsideClick: true,
             allowEscapeKey: true
           }).then(function(r) {
@@ -8866,7 +8976,7 @@ function cekDuplikatSetelahIdentitas(instansi, pic, localData) {
       .withFailureHandler(function(err) {
         console.warn('cekDuplikatSetelahIdentitas failed:', err);
       })
-      .scanAllNIKDuplicates();
+      .scanAllNIKDuplicates(isAdmin ? currentPass : '');
   } catch (e) {
     console.warn('cekDuplikatSetelahIdentitas error:', e);
   }
@@ -8923,13 +9033,20 @@ function bukaModalEdit(rowIndex) {
     return;
   }
   if(!rowIndex || rowIndex < 2) { Swal.fire('Error', 'Data tidak valid untuk diedit', 'error'); return; }
+  const _cacheForEditId = allAdminData.find(d => d.rowIndex == rowIndex || d.row == rowIndex) || allDataCache.find(d => (d.rowIndex || d.row) == rowIndex);
+  const _expectedRecordId = _cacheForEditId ? (_cacheForEditId.recordId || '') : '';
+  const _instForAuth = (document.getElementById('instansi') || {}).value || '';
+  const _picForAuth = (document.getElementById('pic') || {}).value || '';
+  if (!isAdmin && !currentPicToken) { ensurePicLogin(_instForAuth, _picForAuth, function(){ bukaModalEdit(rowIndex); }); return; }
   Swal.fire({ title: 'Memuat data...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
   google.script.run.withSuccessHandler(data => {
     Swal.close();
+    if (data && data.unauthorized && !isAdmin) { currentPicToken = ''; currentPicScope = ''; sessionStorage.removeItem('mbg_pic_token'); sessionStorage.removeItem('mbg_pic_scope'); const _badKey = 'mbg_pic_auth_' + btoa(unescape(encodeURIComponent(String(_instForAuth).trim().toUpperCase() + '|' + String(_picForAuth).trim().toUpperCase()))); sessionStorage.removeItem(_badKey); ensurePicLogin(_instForAuth, _picForAuth, function(){ bukaModalEdit(rowIndex); }); return; }
     if(!data || !data.nama) { Swal.fire('Error', 'Data tidak ditemukan atau sudah dihapus', 'error'); return; }
     currentEditingRow = rowIndex;
     _editingOriginalMeta = {
       rowIndex: rowIndex,
+      recordId: data.recordId || '',
       nama: data.nama || '',
       nik: data.nik || '',
       ket: data.ket || '',
@@ -8942,7 +9059,13 @@ function bukaModalEdit(rowIndex) {
       tglLahir: data.tglLahir || '',
       jk: data.jk || '',
       namaOrangTua: data.namaOrangTua || '',
-      alergi: data.alergi || ''
+      alergi: data.alergi || '',
+      kurang: Array.isArray(data.kurang) ? data.kurang.slice() : [],
+      nikOrangTua: data.nikOrangTua || '',
+      hpht: data.hpht || '',
+      namaAnak: data.namaAnak || '',
+      nikAnak: data.nikAnak || '',
+      tglLahirAnak: data.tglLahirAnak || ''
     };
     document.getElementById('edit_rowIndex').value = rowIndex;
     document.getElementById('edit_nik').value = data.nik || '';
@@ -8950,6 +9073,8 @@ function bukaModalEdit(rowIndex) {
     document.getElementById('edit_tglLahir').value = data.tglLahir || '';
     document.getElementById('edit_usia').value = data.usia || '';
     document.getElementById('edit_jk').value = data.jk || 'Laki-laki';
+    // Jenis kelamin tampil sesuai data tersimpan. Perbedaan dengan NIK ditandai merah, bukan ditimpa diam-diam.
+    updateEditSubKategori();
     // Jika kategori data ini sudah dihapus dari daftar Pengaturan (tidak ada lagi
     // di opsi dropdown), tetap tambahkan sebagai opsi agar data lama tidak hilang
     // dan tidak terpaksa diubah kategorinya saat diedit.
@@ -8972,7 +9097,6 @@ function bukaModalEdit(rowIndex) {
     document.getElementById('edit_nikAnak').value = data.nikAnak || '';
     document.getElementById('edit_tglLahirAnak').value = data.tglLahirAnak || '';
     updateEditSubKategori();
-    tampilkanMasalahEdit();
     const modalEditEl = document.getElementById('modalEdit');
     if (modalEditEl && !window._editIssueBound) {
       modalEditEl.addEventListener('input', tampilkanMasalahEdit);
@@ -8991,9 +9115,11 @@ function bukaModalEdit(rowIndex) {
     if (data.tglLahir) {
       hitungUsiaEdit(); // panggil hitung usia dari tanggal lahir yang sudah diisi
     }
+    // Jalankan setelah seluruh nilai field dan kategori selesai dimuat.
+    tampilkanMasalahEdit();
     if(!editModal) editModal = new bootstrap.Modal(document.getElementById('modalEdit'));
     editModal.show();
-  }).withFailureHandler(err => { Swal.close(); Swal.fire('Error', 'Gagal memuat data: ' + err.message, 'error'); }).getDataByRow(rowIndex);
+  }).withFailureHandler(err => { Swal.close(); Swal.fire('Error', 'Gagal memuat data: ' + err.message, 'error'); }).getDataByRow(rowIndex, isAdmin ? currentPass : '', isAdmin ? '' : currentPicToken, _expectedRecordId);
 }
 // Masalah pada form edit: ditampilkan sebagai daftar di atas form dan kolom ditandai merah
 function labelFieldEdit(id) {
@@ -9012,20 +9138,33 @@ function kumpulkanMasalahEdit() {
   if (isOrtuWajibClient(ket) && !String(v('edit_namaOrangTua')).trim())
     out.push({ field: 'edit_namaOrangTua', msg: 'Nama Orang Tua / Wali wajib diisi.' });
   const nikOrtu = String(v('edit_nikOrtu')).replace(/[^0-9]/g, '');
-  if (isOrtuWajibClient(ket) || nikOrtu) {
+  if (isOrtuWajibClient(ket) && !nikOrtu) {
+    out.push({ field: 'edit_nikOrtu', msg: 'NIK Orang Tua / Wali wajib diisi untuk kategori BALITA/ATS.' });
+  } else if (nikOrtu) {
     const e = validateNikOrtuClient(nikOrtu, nikDigit, 'Orang Tua / Wali', 'anak');
     if (e) out.push({ field: 'edit_nikOrtu', msg: e });
   }
   if (ket === 'BUMIL') {
-    const e = validateTanggalRentangClient(v('edit_hpht'), 11, 'HPHT', '11 bulan');
-    if (e) out.push({ field: 'edit_hpht', msg: e });
+    if (!v('edit_hpht')) out.push({ field: 'edit_hpht', msg: 'HPHT wajib diisi untuk kategori BUMIL.' });
+    else {
+      const e = validateTanggalRentangClient(v('edit_hpht'), 11, 'HPHT', '11 bulan');
+      if (e) out.push({ field: 'edit_hpht', msg: e });
+    }
   }
   if (ket === 'BUSUI') {
     if (!String(v('edit_namaAnak')).trim()) out.push({ field: 'edit_namaAnak', msg: 'Nama Anak wajib diisi.' });
-    const eAnak = validateNikOrtuClient(String(v('edit_nikAnak')).replace(/[^0-9]/g, ''), nikDigit, 'Anak', 'ibu');
-    if (eAnak) out.push({ field: 'edit_nikAnak', msg: eAnak });
-    const eTgl = validateTanggalRentangClient(v('edit_tglLahirAnak'), 24, 'Tanggal Lahir Anak', '2 tahun');
-    if (eTgl) out.push({ field: 'edit_tglLahirAnak', msg: eTgl });
+    const nikAnakEdit = String(v('edit_nikAnak')).replace(/[^0-9]/g, '');
+    if (!nikAnakEdit) out.push({ field: 'edit_nikAnak', msg: 'NIK Anak wajib diisi untuk kategori BUSUI.' });
+    else {
+      const eAnak = validateNikOrtuClient(nikAnakEdit, nikDigit, 'Anak', 'ibu');
+      if (eAnak) out.push({ field: 'edit_nikAnak', msg: eAnak });
+    }
+    const tglAnakEdit = v('edit_tglLahirAnak');
+    if (!tglAnakEdit) out.push({ field: 'edit_tglLahirAnak', msg: 'Tanggal Lahir Anak wajib diisi untuk kategori BUSUI.' });
+    else {
+      const eTgl = validateTanggalRentangClient(tglAnakEdit, 24, 'Tanggal Lahir Anak', '2 tahun');
+      if (eTgl) out.push({ field: 'edit_tglLahirAnak', msg: eTgl });
+    }
   }
   if (nikDigit.length === 16) {
     const e = validateNikOrtuClient(nikDigit, '', 'Utama', '');
@@ -9061,14 +9200,46 @@ function kumpulkanMasalahEdit() {
   }
   if (ket === 'BUSUI' && tglEdit && v('edit_tglLahirAnak') && v('edit_tglLahirAnak') <= tglEdit)
     out.push({ field: 'edit_tglLahirAnak', msg: 'Tanggal lahir anak harus setelah tanggal lahir ibu.' });
-  if (!String(v('edit_alamat')).trim()) out.push({ field: 'edit_alamat', msg: 'Alamat wajib diisi.' });
-  const kelasDiizinkan = getAllowedKelasForKategoriClient(ket);
-  if (kelasDiizinkan) {
-    const kelasEdit = String(v('edit_kelas')).replace(/\D/g, '');
-    if (!kelasEdit) out.push({ field: 'edit_kelas', msg: 'Kelas wajib diisi untuk kategori ini (pilih ' + kelasDiizinkan.join(', ') + ').' });
-    else if (kelasDiizinkan.indexOf(kelasEdit) === -1)
-      out.push({ field: 'edit_kelas', msg: 'Kelas tidak sesuai kategori. Pilih ' + kelasDiizinkan.join(', ') + '.' });
-  }
+
+  // Sinkronkan dengan alasan yang dipakai backend untuk memberi warna merah.
+  // Ini menjadi lapisan pengaman agar alasan server tidak hilang dari modal edit.
+  const sumberKurang = (_editingOriginalMeta && Array.isArray(_editingOriginalMeta.kurang))
+    ? _editingOriginalMeta.kurang : [];
+  const origMeta = _editingOriginalMeta || {};
+  const normDigit = s => String(s || '').replace(/[^0-9]/g, '');
+  const normText = s => String(s || '').trim();
+  // Nilai asli dari server dibandingkan dengan isian sekarang. Jika pengguna belum mengubah
+  // field tersebut, tanda merah dari server tetap dipertahankan.
+  const sudahDiubah = function (field) {
+    const cur = v(field);
+    switch (field) {
+      case 'edit_nikOrtu': return normDigit(cur) !== normDigit(origMeta.nikOrangTua);
+      case 'edit_nikAnak': return normDigit(cur) !== normDigit(origMeta.nikAnak);
+      case 'edit_namaOrangTua': return normText(cur) !== normText(origMeta.namaOrangTua);
+      case 'edit_hpht': return normText(cur) !== normText(origMeta.hpht);
+      case 'edit_namaAnak': return normText(cur) !== normText(origMeta.namaAnak);
+      case 'edit_tglLahirAnak': return normText(cur) !== normText(origMeta.tglLahirAnak);
+      case 'edit_jk': return normText(cur) !== normText(origMeta.jk);
+      case 'edit_tglLahir': return normText(cur) !== normText(origMeta.tglLahir);
+      default: return false;
+    }
+  };
+  sumberKurang.forEach(function (alasan) {
+    const a = String(alasan || '');
+    let field = '', masihBermasalah = false;
+    if (/^Nama Orang Tua/.test(a)) { field = 'edit_namaOrangTua'; masihBermasalah = !String(v(field)).trim(); }
+    else if (/^NIK Orang Tua/.test(a)) { field = 'edit_nikOrtu'; masihBermasalah = !String(v(field)).replace(/[^0-9]/g, ''); }
+    else if (/^HPHT/.test(a)) { field = 'edit_hpht'; masihBermasalah = !String(v(field)).trim(); }
+    else if (/^Nama Anak/.test(a)) { field = 'edit_namaAnak'; masihBermasalah = !String(v(field)).trim(); }
+    else if (/^NIK Anak/.test(a)) { field = 'edit_nikAnak'; masihBermasalah = !String(v(field)).replace(/[^0-9]/g, ''); }
+    else if (/^Tanggal Lahir Anak/.test(a)) { field = 'edit_tglLahirAnak'; masihBermasalah = !String(v(field)).trim(); }
+    else if (/^Jenis Kelamin tidak sesuai NIK/.test(a)) { field = 'edit_jk'; masihBermasalah = !!(nikDigit.length === 16 && jkDariNikClient(nikDigit) && v(field) !== jkDariNikClient(nikDigit)); }
+    else if (/^Tanggal Lahir tidak sesuai NIK/.test(a)) { field = 'edit_tglLahir'; masihBermasalah = !!tglSesuaiNikClient(v(field), nikDigit); }
+    if (field && !masihBermasalah && !sudahDiubah(field)) masihBermasalah = true;
+    if (field && masihBermasalah && !out.some(function (x) { return x.field === field; })) {
+      out.push({ field: field, msg: a + ' — periksa kembali data ini.' });
+    }
+  });
   return out;
 }
 function usiaStrDariTglClient(tgl) {
@@ -9207,6 +9378,7 @@ function simpanEdit() {
     pic: originalPic,
     noHp: originalNoHp,
     email: originalEmail,
+    originalRecordId: originalData ? (originalData.recordId || '') : '',
     originalNik: originalData ? (originalData.nik || '') : origNikEdit,
     originalNama: originalData ? (originalData.nama || '') : '',
     originalInstansi: originalInstansi,
@@ -9289,24 +9461,34 @@ function simpanEdit() {
       // [FIX LANGSUNG PINDAH KATEGORI TANPA DUPLIKAT DI CACHE LOKAL]
       const applyImmediateUpdate = (arr) => {
         if (!Array.isArray(arr)) return;
-        const normOrigNik = normNikDigits(data.originalNik);
+        const stableId = String(data.originalRecordId || '');
         arr.forEach(item => {
-          const matchRow = (item.rowIndex || item.row) == rowIndex;
-          const matchNik = normOrigNik && normNikDigits(item.nik) === normOrigNik && (item.nama || '').toUpperCase() === (data.originalNama || '').toUpperCase();
-          if (matchRow || matchNik) {
-            item.nama = data.nama.toUpperCase();
-            item.nik = data.nik;
-            item.tglLahir = data.tglLahir;
-            item.usia = data.usia;
-            item.jk = data.jk;
-            item.namaOrangTua = data.namaOrangTua;
-            item.ket = finalKat;
-            item.kategori = finalKat;
-            item.kelas = data.kelas || '';
-            item.alamat = data.alamat;
-            item.alergi = data.alergi;
-            item.instansi = data.instansi.toUpperCase();
-          }
+          // UUID adalah identitas tetap; rowIndex dapat berubah setelah server mengurutkan sheet.
+          if (!stableId || String(item.recordId || '') !== stableId) return;
+          item.nama = data.nama.toUpperCase();
+          item.nik = data.nik;
+          item.tglLahir = data.tglLahir;
+          item.usia = data.usia;
+          item.jk = data.jk;
+          item.namaOrangTua = data.namaOrangTua;
+          item.ket = finalKat;
+          item.kategori = finalKat;
+          item.kelas = data.kelas || '';
+          item.alamat = data.alamat;
+          item.alergi = data.alergi;
+          item.instansi = data.instansi.toUpperCase();
+          item.pic = data.pic || item.pic;
+          item.noHp = data.noHp || item.noHp;
+          item.email = data.email || item.email;
+          item.nikOrangTua = data.nikOrangTua || item.nikOrangTua || '';
+          item.hpht = data.hpht || item.hpht || '';
+          item.namaAnak = data.namaAnak || item.namaAnak || '';
+          item.nikAnak = data.nikAnak || item.nikAnak || '';
+          item.tglLahirAnak = data.tglLahirAnak || item.tglLahirAnak || '';
+          item.recordId = r.recordId || stableId;
+          item.rowIndex = r.rowIndex || item.rowIndex;
+          item.row = r.rowIndex || item.row;
+          item.kurang = Array.isArray(r.kurang) ? r.kurang.slice() : [];
         });
       };
       applyImmediateUpdate(allDataCache);
@@ -9370,7 +9552,7 @@ function simpanEdit() {
   }).withFailureHandler(err => { 
     Swal.close(); 
     Swal.fire('Error', 'Gagal menyimpan: ' + err.message, 'error'); 
-  }).updateDataPendataan(data, rowIndex, isAdmin ? currentPass : '');
+  }).updateDataPendataan(data, rowIndex, isAdmin ? currentPass : '', isAdmin ? '' : currentPicToken);
 }
 
 function cetakPDF() {
@@ -10299,10 +10481,11 @@ function buildDataItemHtml(r, idx) {
   const kurangBadge = isKurang
     ? '<span class="kurang-badge" title="Belum diisi: '+esc(kurangList.join(', '))+'"><i class="ph ph-warning-circle"></i> Belum Lengkap</span>'
     : '';
-  return '<div class="db-data-row'+(isDup?' is-dup':'')+(isKurang?' is-kurang':'')+'">' +
+  const lewatBadge = usiaLewatKategori(r) ? '<span class="usia-lewat-badge"><i class="ph ph-clock-counter-clockwise"></i> Usia tidak sesuai</span>' : '';
+  return '<div class="db-data-row'+(isDup?' is-dup':'')+(isKurang?' is-kurang':'')+(usiaLewatKategori(r)?' is-usia-lewat':'')+'">' +
     '<div class="db-row-avatar">' + (r.nama ? r.nama.charAt(0).toUpperCase() : '?') + '</div>' +
     '<div class="db-row-info">' +
-      '<div class="db-row-name" style="flex-wrap:wrap">' + jkIcon + '<span>' + esc(r.nama) + '</span>' + alergiIcon + dupBadge + kurangBadge + '</div>' +
+      '<div class="db-row-name" style="flex-wrap:wrap">' + jkIcon + '<span>' + esc(r.nama) + '</span>' + alergiIcon + dupBadge + kurangBadge + lewatBadge + '</div>' +
       '<div class="db-row-meta">' +
         (r.kelas && r.kelas!=='-'
           ? '<span class="db-meta-tag" style="background:rgba(99,102,241,.12);color:#4f46e5;border:1px solid rgba(99,102,241,.25);font-weight:700"><i class="ph ph-GraduationCap" style="font-size:.68rem"></i> Kelas '+esc(r.kelas)+'</span>'
@@ -10381,25 +10564,26 @@ function renderAdminGrid(data, sortBy) {
     var sortedCats = Object.entries(catCounts).sort(function(a,b){return b[1]-a[1];});
 
     var rowsHtml = '';
+    var lewatSort = function (a, b) {
+      var la = usiaLewatKategori(a) ? 1 : 0, lb = usiaLewatKategori(b) ? 1 : 0;
+      if (la !== lb) return la - lb;
+      return parseUsiaNum(a.usia) - parseUsiaNum(b.usia);
+    };
     if (sortBy === 'instansi' || sortBy === 'kategori') {
       var byKat = {};
-      l.forEach(function(r) {
-        var c = r.kategori||r.ket||'Lainnya';
-        if (!byKat[c]) byKat[c] = [];
-        byKat[c].push(r);
-      });
+      l.forEach(function (r) { var c = r.kategori||r.ket||'Lainnya'; if (!byKat[c]) byKat[c] = []; byKat[c].push(r); });
       var katKeys = Object.keys(byKat).sort();
       var flatRows = [];
-      katKeys.forEach(function(k) {
-        byKat[k].sort(function(a,b){return parseUsiaNum(a.usia)-parseUsiaNum(b.usia);}).forEach(function(r){ flatRows.push({r:r,katLabel:k}); });
+      katKeys.forEach(function (k) {
+        byKat[k].sort(lewatSort).forEach(function (r) { flatRows.push({ r: r, katLabel: k }); });
       });
       var showRows = isExpanded ? flatRows : flatRows.slice(0, 6);
       var lastKat = null;
       var flatIdx = 0;
-      showRows.forEach(function(item) {
+      showRows.forEach(function (item) {
         if (item.katLabel !== lastKat) {
           var katTotal = byKat[item.katLabel].length;
-          var katLkp = byKat[item.katLabel].filter(function(rr){ return !(rr.kurang && rr.kurang.length); }).length;
+          var katLkp = byKat[item.katLabel].filter(function (rr) { return !(rr.kurang && rr.kurang.length); }).length;
           rowsHtml += '<div class="db-kat-divider"><i class="ph ph-tag"></i>' + esc(item.katLabel) + ' <span class="badge rounded-pill ms-1" style="background:var(--primary-l);color:var(--primary);font-size:.65rem" title="Total / Data Lengkap (Posyandu)">' + katTotal + '/' + katLkp + '</span></div>';
           lastKat = item.katLabel;
         }
@@ -10410,7 +10594,7 @@ function renderAdminGrid(data, sortBy) {
       }
     } else {
       var limit2 = isExpanded ? l.length : 6;
-      l.slice(0, limit2).forEach(function(r, idx){ rowsHtml += buildDataItemHtml(r, idx); });
+      l.slice().sort(function (a, b) { return (usiaLewatKategori(a) ? 1 : 0) - (usiaLewatKategori(b) ? 1 : 0); }).slice(0, limit2).forEach(function (r, idx) { rowsHtml += buildDataItemHtml(r, idx); });
     }
 
     var moreBtn = '';
@@ -12120,7 +12304,7 @@ function cetakRekap() {
 }
 
 // RIWAYAT FUNCTIONS (sama seperti asli)
-function addDataHistory(entry) { try { google.script.run.addRiwayatEntry(entry); } catch(e) {} }
+function addDataHistory(entry) { /* Riwayat ditulis hanya oleh fungsi backend setelah transaksi tervalidasi. */ return false; }
 
 function clearDataHistory() {
   Swal.fire({ title: 'Bersihkan Riwayat?', text: 'Semua catatan riwayat aktivitas di Google Sheets akan dihapus permanen.', icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444', confirmButtonText: 'Ya, Hapus', cancelButtonText: 'Batal' }).then(r => {
@@ -12372,7 +12556,7 @@ function loadUserRiwayat() {
     .withFailureHandler(function() {
       if (el) el.innerHTML = '<div class="rwt-empty text-danger"><i class="ph ph-warning-circle d-block fs-3 mb-2"></i>Gagal memuat riwayat</div>';
     })
-    .getRiwayatByInstansiPic(instansi, pic, 100);
+    .getRiwayatByInstansiPic(instansi, pic, 100, isAdmin ? currentPass : '', isAdmin ? '' : currentPicToken);
 }
 
 function filterUserRiwayat(type) {
@@ -13025,7 +13209,7 @@ function refreshHeaderNotif(force) {
           }
         })
         .withFailureHandler(function(){ mergeAndSetNotifs(localKeep); })
-        .getRiwayatByInstansiPic(scope.instansi, scope.pic, 50);
+        .getRiwayatByInstansiPic(scope.instansi, scope.pic, 50, isAdmin ? currentPass : '', isAdmin ? '' : currentPicToken);
     } else {
       // Belum isi instansi/PIC → tidak tampilkan aktivitas orang lain
       mergeAndSetNotifs([]);
