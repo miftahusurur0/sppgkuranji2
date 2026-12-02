@@ -1865,7 +1865,7 @@ const notify = {
     .import-massal-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r-lg);padding:16px;box-shadow:var(--sh-xs)}
     .import-massal-head{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}
     .import-massal-icon{width:40px;height:40px;border-radius:11px;background:linear-gradient(135deg,#10b981,#34d399);display:flex;align-items:center;justify-content:center;flex-shrink:0;color:#fff;font-size:1.15rem;box-shadow:0 3px 10px rgba(16,185,129,.28)}
-    .import-massal-headtext{min-width:0;flex:1}
+    .import-massal-headtext{min-width:0;flex:1 1 180px}
     .import-massal-headtext h6{margin:0;font-weight:800;font-size:.92rem;color:var(--text)}
     .import-massal-headtext p{margin:2px 0 0;font-size:.76rem;color:var(--muted)}
     .import-massal-safebadge{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:20px;font-size:.66rem;font-weight:800;text-transform:uppercase;letter-spacing:.03em;background:rgba(16,185,129,.12);color:#059669;flex-shrink:0;white-space:nowrap}
@@ -1892,7 +1892,12 @@ const notify = {
       .import-step-arrow{display:none}
       .import-steps{flex-direction:column;align-items:stretch}
       .import-step{width:100%}
-      .import-massal-safebadge{margin-left:0}
+      .import-massal-card{padding:14px}
+      .import-massal-head{flex-direction:column;align-items:stretch;gap:10px}
+      .import-massal-headtext{flex:none;width:100%}
+      .import-massal-headtext h6{font-size:.95rem;line-height:1.3}
+      .import-massal-headtext p{line-height:1.5}
+      .import-massal-safebadge{margin-left:0;align-self:flex-start;white-space:normal;text-align:left;line-height:1.3}
       .mbg-form-head-note{display:none}
     }
 
@@ -3324,53 +3329,13 @@ const notify = {
           <div style="position:relative;height:300px;width:100%"><canvas id="categoryChart"></canvas></div>
         </div>
 
-        <!-- Invoice -->
-        <div class="modern-card mb-4">
-          <div class="card-body p-4">
-            <div class="d-flex align-items-center mb-4">
-              <div class="bg-primary-subtle text-primary p-2 rounded-3 me-3">
-                <i class="ph ph-receipt fs-4"></i>
-              </div>
-              <div>
-                <h6 class="mb-0 fw-bold">Cetak Invoice Honor</h6>
-                <small class="text-muted">Generate laporan insentif berdasarkan periode</small>
-              </div>
-            </div>
-
-            <div class="row g-3 mb-4">
-              <div class="col-12">
-                <label class="form-label small fw-bold text-muted mb-1">Rentang Periode</label>
-                <div class="input-group">
-                  <input type="date" id="periodeStart" class="form-control border-end-0 shadow-none" onchange="updatePeriodeInfo()">
-                  <span class="input-group-text bg-white border-start-0 border-end-0 text-muted small">s/d</span>
-                  <input type="date" id="periodeEnd" class="form-control border-start-0 shadow-none" onchange="updatePeriodeInfo()">
-                </div>
-              </div>
-            </div>
-
-            <div class="p-3 rounded-3 mb-4 border border-dashed text-center" style="background: rgba(var(--bs-primary-rgb), 0.02)">
-              <div class="small text-muted mb-0" id="periodeInfo">
-                <i class="ph ph-info me-1"></i> Pilih periode tanggal untuk menghitung insentif otomatis.
-              </div>
-              <div class="small mt-2 pt-2 border-top" style="border-style:dashed!important">
-                <i class="ph ph-buildings me-1 text-primary"></i>Instansi terpilih: <strong id="selectedInstansiBadge">Semua Instansi</strong>
-                <span class="text-muted"> &middot; pilih instansi di bagian <a href="javascript:void(0)" onclick="document.getElementById('dbInstansiSection').scrollIntoView({behavior:'smooth',block:'start'})">Database Instansi <i class="ph ph-arrow-down"></i></a></span>
-              </div>
-            </div>
-
-            <div class="row g-2">
-              <div class="col-sm-6">
-                <button class="btn btn-primary w-100 fw-bold py-2 rounded-3" onclick="cetakInvoicePerInstansi()" id="btnCetakPerInstansi" disabled>
-                  <i class="ph ph-printer me-2"></i>Cetak Instansi Terpilih
-                </button>
-              </div>
-              <div class="col-sm-6">
-                <button class="btn btn-outline-success w-100 fw-bold py-2 rounded-3" onclick="cetakInvoiceSemuaInstansi()">
-                  <i class="ph ph-files me-2"></i>Cetak Semua Instansi
-                </button>
-              </div>
-            </div>
-          </div>
+        <!-- Elemen periode & tombol lama (kartu Invoice Honor dihapus; disembunyikan agar referensi JS tetap aman) -->
+        <div class="d-none" aria-hidden="true">
+          <input type="date" id="periodeStart" onchange="updatePeriodeInfo()">
+          <input type="date" id="periodeEnd" onchange="updatePeriodeInfo()">
+          <div id="periodeInfo"></div>
+          <span id="selectedInstansiBadge">Semua Instansi</span>
+          <button id="btnCetakPerInstansi" disabled></button>
         </div>
 
         <!-- GRAFIK & REKAP 3 GRUP (POSYANDU, SEKOLAH, SDM) - BAGIAN BARU -->
