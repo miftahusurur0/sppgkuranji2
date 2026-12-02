@@ -183,7 +183,7 @@
     // 1) GANTI URL INI dengan URL Web App hasil Deploy Apps Script kamu
     //    (Deploy > New deployment > Web app > Execute as: Me > Who has access: Anyone > /exec)
     //    Hanya dipakai saat file ini berjalan di LUAR Apps Script (Blogger/Netlify).
-    window.APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwGXnvNCo-1qOC-12BstpepszVUnaMRBmjaQXpJxphNMZ3qX4-FWWVZSprQueE8BGWv/exec';
+    window.APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwAuI1A1bhRNHekQTQzrcWR60Xi63VeGVOVss3iwEuISeNbDk1JQrIlRErRuZ2QUq7H/exec';
 
     // 2) Peta nama fungsi server -> urutan nama parameter,
     //    HARUS SAMA PERSIS dengan switch(action) di Code.gs (doPost)
@@ -209,6 +209,7 @@
       hapusDataBarisUser: ['rowIndex', 'instansi', 'pic', 'adminPassword', 'picToken', 'recordId'],
       hapusSemuaDataInstansi: ['instansi', 'adminPassword'],
       bulkRenameInstansiPic: ['oldInstansi', 'oldPic', 'newInstansi', 'newPic', 'adminPassword'],
+      renameKategori: ['oldName', 'newName', 'adminPassword'],
       getAllDataForAdmin: ['adminPassword'],
       scanAllNIKDuplicates: ['adminPassword'],
       cekNikGanda: ['id', 'excludeRow', 'excludeId', 'currentInstansi'],
@@ -3670,7 +3671,7 @@ const notify = {
             </div>
             <div class="col-md-5" id="edit_ketColWrap">
               <label class="form-label small fw-semibold text-muted mb-1">Kategori Penerima</label>
-              <select class="form-select shadow-sm" id="edit_ket" onchange="updateKelasFieldEdit();updateEditSubKategori()"></select>
+              <select class="form-select shadow-sm" id="edit_ket" onchange="updateKelasFieldEdit();updateEditSubKategori();cekIdKategoriUI('edit_nik','edit_nikStatus','edit_ket')"></select>
             </div>
             <div class="col-md-3 d-none" id="edit_kelasColWrap">
               <label class="form-label small fw-semibold text-muted mb-1"><i class="ph ph-chalkboard-teacher me-1" style="color:var(--primary)"></i>Kelas <span class="text-danger">*</span></label>
@@ -4898,7 +4899,7 @@ function loadSystemData() {
     manageCategoriesList = res.categories ? res.categories.split(',').map(s=>s.trim()).filter(Boolean) : [];
     renderCategoryManager();
     // Apply custom age rules from settings
-    if (res.ageRules) { try { const cr = JSON.parse(res.ageRules); if (cr && typeof cr === 'object') { for (var ck in cr) { if (cr.hasOwnProperty(ck)) { var v = cr[ck]; var mn = parseInt(v.minBln); var mx = parseInt(v.maxBln); if (!isNaN(mn) && !isNaN(mx) && mn >= 0 && mx >= mn) { KATEGORI_AGE_RULES[ck] = { minBln: mn, maxBln: mx }; } } } } } catch(e) {}
+    if (res.ageRules) { try { const cr = JSON.parse(res.ageRules); if (cr && typeof cr === 'object') { for (var ck in cr) { if (cr.hasOwnProperty(ck)) { var v = cr[ck]; var mn = parseInt(v.minBln); var mx = parseInt(v.maxBln); if (!isNaN(mn) && !isNaN(mx) && mn >= 0 && mx >= mn) { KATEGORI_AGE_RULES[ck.toUpperCase()] = { minBln: mn, maxBln: mx }; } } } } } catch(e) {}
     }
     buildAlergiCheckboxes(res.allergies);
     applyMaintenance(res.status, res.announcement);
@@ -4954,7 +4955,7 @@ function renderCategoryManager() {
     return;
   }
   box.innerHTML = manageCategoriesList.map((c, i) => `
-    <span class="cat-chip">${esc(c)}<i class="ph ph-x-circle" onclick="removeCategoryFromManager(${i})" title="Hapus dari pilihan Input Data"></i></span>
+    <span class="cat-chip">${esc(c)}<i class="ph ph-pencil-simple" onclick="renameCategoryInManager(${i})" title="Ganti nama kategori (ikut mengubah data lama)" style="cursor:pointer;margin-left:4px"></i><i class="ph ph-x-circle" onclick="removeCategoryFromManager(${i})" title="Hapus dari pilihan Input Data"></i></span>
   `).join('');
 }
 
@@ -4971,6 +4972,44 @@ function addCategoryToManager() {
   inp.value = '';
   inp.focus();
   renderCategoryManager();
+}
+
+function renameCategoryInManager(index) {
+  const oldName = manageCategoriesList[index];
+  Swal.fire({
+    title: 'Ganti nama kategori',
+    html: `Nama baru untuk <strong>${esc(oldName)}</strong>.<br><br>` +
+          `<span class="text-muted small"><i class="ph ph-info me-1"></i>Nama di <strong>semua data yang sudah ada</strong>, <strong>aturan usia</strong>, dan <strong>daftar kategori</strong> akan ikut berubah.</span><br>` +
+          `<span class="text-danger small"><i class="ph ph-warning me-1"></i>Kategori bawaan sistem (mis. BUMIL, MTs, GURU) dipakai untuk pengelompokan. Mengganti namanya bisa mengubah pengelompokan.</span>`,
+    input: 'text',
+    inputValue: oldName,
+    inputAttributes: { maxlength: 50, autocomplete: 'off' },
+    showCancelButton: true,
+    confirmButtonText: 'Ganti Nama',
+    cancelButtonText: 'Batal',
+    inputValidator: v => (!v || !v.trim()) ? 'Nama kategori tidak boleh kosong' : null
+  }).then(r => {
+    if (!r.isConfirmed) return;
+    const newName = r.value.trim();
+    if (newName === oldName) return;
+    if (manageCategoriesList.some((c, i) => i !== index && c.toUpperCase() === newName.toUpperCase())) {
+      Swal.fire('Gagal', 'Nama kategori sudah dipakai kategori lain.', 'error');
+      return;
+    }
+    Swal.fire({ title: 'Mengganti nama...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+    google.script.run.withSuccessHandler(res => {
+      Swal.close();
+      if (res && res.success) {
+        Swal.fire({ icon: 'success', title: 'Nama kategori diganti', text: res.message, timer: 1800, showConfirmButton: false })
+          .then(() => location.reload());
+      } else {
+        Swal.fire('Gagal', (res && res.message) || 'Terjadi kesalahan', 'error');
+      }
+    }).withFailureHandler(err => {
+      Swal.close();
+      Swal.fire('Error', 'Gagal: ' + err.message, 'error');
+    }).renameKategori(oldName, newName, currentPass);
+  });
 }
 
 function removeCategoryFromManager(index) {
@@ -5029,7 +5068,11 @@ function getActiveAgeRules() {
   if (SYS && SYS.ageRules) {
     try {
       const custom = JSON.parse(SYS.ageRules);
-      if (custom && typeof custom === 'object') return custom;
+      if (custom && typeof custom === 'object') {
+        const out = {};
+        Object.keys(custom).forEach(k => { out[k.toUpperCase()] = custom[k]; });
+        return out;
+      }
     } catch(e) {}
   }
   return null;
@@ -5101,7 +5144,7 @@ function collectAgeRulesFromForm() {
   if (!container) return {};
   const rules = {};
   container.querySelectorAll('input[type=number]').forEach(inp => {
-    const cat = inp.getAttribute('data-cat');
+    const cat = (inp.getAttribute('data-cat') || '').toUpperCase();
     if (!cat) return;
     if (!rules[cat]) rules[cat] = {};
     if (inp.id.includes('_min_')) rules[cat].minBln = parseInt(inp.value) || 0;
@@ -7256,6 +7299,7 @@ function toggleForm() {
   updateKelasFieldMain();
   updateNikOrtuField();
   updateSubKategoriFields();
+  cekIdKategoriUI('nik', 'nikStatus', 'ket');
   if(!k) { s.classList.add('d-none'); return; }
   s.classList.remove('d-none');
   if(k === 'BUMIL' || k === 'BUSUI') { document.getElementById('jk').value = 'Perempuan'; document.getElementById('jk').disabled = true; }
@@ -8349,6 +8393,31 @@ function cekJkKategoriUI() {
   msg.textContent = tolak ? 'NIK menunjukkan Laki-laki, tidak bisa untuk kategori BUMIL/BUSUI.' : '';
   return tolak;
 }
+// Aturan ID per kategori (sinkron dengan validasiFormatId di server):
+// Posyandu = NIK 16 saja | Sekolah/Ponpes = NIK 16 atau NISN 10 | Guru/SDM = NIK 16 atau NIP 18
+function validasiIdKategoriClient(nikStr, kategori) {
+  const k = String(kategori || '').trim();
+  if (!k) return '';
+  const len = String(nikStr || '').length;
+  if (isKategoriPosyanduClient(k) && len !== 16) return 'Kategori Posyandu hanya menggunakan NIK 16 digit (NISN / NIP tidak berlaku).';
+  if (!isKategoriPosyanduClient(k) && _isSdmKategori(k) && len === 10) return 'Kategori Guru/SDM menggunakan NIK (16) atau NIP (18). NISN tidak berlaku.';
+  if (!isKategoriPosyanduClient(k) && !_isSdmKategori(k) && isSchoolCat(k) && len === 18) return 'Kategori Sekolah/Ponpes menggunakan NIK (16) atau NISN (10). NIP tidak berlaku.';
+  return '';
+}
+// Menampilkan / menghapus pesan aturan ID per kategori (hanya pesan miliknya sendiri)
+function cekIdKategoriUI(nikId, statusId, ketId) {
+  const nikEl = document.getElementById(nikId), s = document.getElementById(statusId), ketEl = document.getElementById(ketId);
+  if (!nikEl || !s || !ketEl) return;
+  const nikStr = String(nikEl.value || '').replace(/[^0-9]/g, '');
+  if (!nikStr) { if (s.querySelector('[data-idkat]')) { s.innerHTML = ''; nikEl.classList.remove('is-invalid'); } return; }
+  const err = validasiIdKategoriClient(nikStr, ketEl.value);
+  if (err) {
+    s.innerHTML = `<small class="text-danger" data-idkat="1"><i class="ph ph-warning"></i> ${err}</small>`;
+    nikEl.classList.add('is-invalid');
+  } else if (s.querySelector('[data-idkat]')) {
+    s.innerHTML = ''; nikEl.classList.remove('is-invalid');
+  }
+}
 function prosesNIK() {
   const n = document.getElementById('nik').value.trim();
   const s = document.getElementById('nikStatus');
@@ -8358,6 +8427,8 @@ function prosesNIK() {
   nik.classList.remove('is-invalid');
   if (!n) return;
   const nikStr = n.replace(/[^0-9]/g, '');
+  const idErr = validasiIdKategoriClient(nikStr, document.getElementById('ket').value);
+  if (idErr) { s.innerHTML = `<small class="text-danger" data-idkat="1"><i class="ph ph-warning"></i> ${idErr}</small>`; nik.classList.add('is-invalid'); return; }
   if (nikStr.length === 18) {
     const year = nikStr.substring(0,4), month = nikStr.substring(4,6), day = nikStr.substring(6,8), genderDigit = nikStr.substring(14,15);
     const dateStr = `${year}-${month}-${day}`;
@@ -8401,6 +8472,8 @@ function prosesNIK_Edit() {
   s.innerHTML = ''; nik.classList.remove('is-invalid');
   if (!n) return;
   const nikStr = n.replace(/[^0-9]/g, '');
+  const idErrE = validasiIdKategoriClient(nikStr, (document.getElementById('edit_ket') || {}).value);
+  if (idErrE) { s.innerHTML = `<small class="text-danger" data-idkat="1"><i class="ph ph-warning"></i> ${idErrE}</small>`; nik.classList.add('is-invalid'); return; }
   if (nikStr.length === 18) {
     const year = nikStr.substring(0,4), month = nikStr.substring(4,6), day = nikStr.substring(6,8), genderDigit = nikStr.substring(14,15);
     document.getElementById('edit_tglLahir').value = `${year}-${month}-${day}`;
