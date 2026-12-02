@@ -1994,7 +1994,7 @@ const notify = {
     <div class="header-brand">
       <img id="headerLogo" class="header-logo" src="" alt="Logo">
       <div class="header-title">
-        <h2>PENDATAAN PENERIMA MBG</h2>
+        <h2 id="headerTitleBtn" onclick="goToInputDataRefresh()" title="Klik untuk refresh ke menu Input Data" style="cursor:pointer">PENDATAAN PENERIMA MBG</h2>
         <div class="header-sub">
           <span class="hdr-chip" id="headerInstansi">SPPG TAKTAKAN KURANI 2</span>
           <span class="hdr-chip" id="headerYayasan">YAYASAN INSAN BANTEN BERGIZI</span>
@@ -3850,11 +3850,8 @@ const notify = {
     var savedLoggedIn = sessionStorage.getItem('mbg_admin_in') === '1' &&
                         sessionStorage.getItem('mbg_admin_user') &&
                         sessionStorage.getItem('mbg_admin_pass');
-    var remembered = localStorage.getItem('mbg_remember_me') === '1' &&
-                     localStorage.getItem('mbg_remember_user') &&
-                     localStorage.getItem('mbg_remember_pass');
     var _pubView = sessionStorage.getItem('mbg_admin_view') === 'public';
-    if (savedLoggedIn || remembered) {
+    if (savedLoggedIn) {
       var uApp = document.getElementById('userApp');
       var aDash = document.getElementById('adminDash');
       if (uApp && aDash && !_pubView) {
@@ -3879,19 +3876,6 @@ const notify = {
         if (d) d.classList.toggle('active', x === lastAdmTab);
       });
     } else {
-      var savedUserTab = sessionStorage.getItem('mbg_user_tab') || localStorage.getItem('mbg_user_tab') || 'form';
-      if (savedUserTab === 'data') {
-        var pForm = document.getElementById('panelForm');
-        var pData = document.getElementById('panelData');
-        if (pForm && pData) {
-          pForm.classList.add('d-none');
-          pData.classList.remove('d-none');
-        }
-        var tForm = document.getElementById('tabForm');
-        var tData = document.getElementById('tabData');
-        if (tForm) tForm.classList.remove('active');
-        if (tData) tData.classList.add('active');
-      }
     }
   } catch (e) {}
 })();
@@ -3969,7 +3953,6 @@ window.onload = function() {
 
   const rememberedUser = localStorage.getItem('mbg_remember_user');
   const rememberMe = localStorage.getItem('mbg_remember_me');
-  const rememberedPass = localStorage.getItem('mbg_remember_pass');
   if(rememberedUser && rememberMe === '1') {
     document.getElementById('loginUser').value = rememberedUser;
     document.getElementById('rememberMe').checked = true;
@@ -3989,16 +3972,6 @@ window.onload = function() {
   if (_hasActiveSession) {
     _restoredAdminUser = savedUser;
     _restoredAdminPass = savedPass;
-  } else if (rememberedUser && rememberMe === '1' && rememberedPass) {
-    try {
-      _restoredAdminUser = rememberedUser;
-      _restoredAdminPass = atob(rememberedPass);
-      sessionStorage.setItem('mbg_admin_user', _restoredAdminUser);
-      sessionStorage.setItem('mbg_admin_pass', _restoredAdminPass);
-      sessionStorage.setItem('mbg_admin_in', '1');
-    } catch (e) {
-      localStorage.removeItem('mbg_remember_pass');
-    }
   }
 
   if (_restoredAdminUser && _restoredAdminPass) {
@@ -5978,25 +5951,6 @@ function applyMaintenance(status, msg, endTime) {
     setMaintenanceFormLock(false);
   }
 }
-function toggleMaintenanceMode() {
-  const isOn = document.getElementById('maintenanceToggle').checked;
-  const announcement = document.getElementById('adminAnnouncement').value;
-  if(isOn) {
-    const schedule = getMaintenanceSchedule();
-    if(schedule && schedule.endTime) {
-      const endTs = schedule.endTimestamp || new Date(schedule.endTime).getTime();
-      if(endTs > Date.now()) {
-        applyMaintenance('Maintenance', announcement || schedule.announcement, endTs);
-      } else {
-        applyMaintenance('Maintenance', announcement);
-      }
-    } else {
-      applyMaintenance('Maintenance', announcement);
-    }
-  } else {
-    applyMaintenance('Open', announcement);
-  }
-}
 let maintCountdownInterval = null, maintTotalDuration = 0;
 let _maintScheduleCache = null; // Cache jadwal maintenance dari database
 
@@ -6238,7 +6192,7 @@ function processLogin() {
         if(cb && cb.checked) {
           localStorage.setItem('mbg_remember_user', u);
           localStorage.setItem('mbg_remember_me', '1');
-          localStorage.setItem('mbg_remember_pass', btoa(p));
+          localStorage.removeItem('mbg_remember_pass'); // password tidak pernah disimpan
         } else {
           localStorage.removeItem('mbg_remember_user');
           localStorage.removeItem('mbg_remember_me');
@@ -6484,6 +6438,13 @@ function resetSession() { lastActivity = Date.now(); }
 // ============================================================
 // USER TABS & SUMMARY
 // ============================================================
+function goToInputDataRefresh() {
+  try {
+    sessionStorage.setItem('mbg_user_tab', 'form');
+    localStorage.setItem('mbg_user_tab', 'form');
+  } catch (e) {}
+  location.reload();
+}
 function switchTab(t) {
   try {
     sessionStorage.setItem('mbg_user_tab', t);
@@ -6494,6 +6455,8 @@ function switchTab(t) {
   document.getElementById('mntWrap').style.display = t === 'form' ? '' : 'none';
   document.getElementById('mntMsg').style.display = t === 'form' ? '' : 'none';
   document.getElementById('panelData').style.display = t === 'data' ? 'block' : 'none';
+  document.getElementById('panelForm').classList.toggle('d-none', t !== 'form');
+  document.getElementById('panelData').classList.toggle('d-none', t !== 'data');
   document.getElementById('tabForm').classList.toggle('active', t === 'form');
   document.getElementById('tabData').classList.toggle('active', t === 'data');
   if(t === 'data') { refreshData(); loadUserRiwayat(); }
@@ -9902,7 +9865,7 @@ function loadAdminData() {
     .withSuccessHandler(res => {
       if (!res.success) {
         const container = document.getElementById('adminDataContainer');
-        if (container) container.innerHTML = `<div class="alert alert-danger">${res.message}</div>`;
+        if (container) container.innerHTML = `<div class="alert alert-danger">${esc(res.message)}</div>`;
         adminDataLoaded = true;
         tryRender();
         return;
@@ -10888,7 +10851,7 @@ function normalisasiUsia() {
           Swal.fire({ icon: 'success', title: 'Selesai!', html: `<b>${r.updated}</b> data usia diperbarui<br><b>${r.skipped}</b> data sudah format benar`, timer: 3000, showConfirmButton: false });
           if (isAdmin) loadAdminData();
         } else {
-          res.innerHTML = `<span class="text-danger"><i class="ph ph-x-circle"></i> ${r.message}</span>`;
+          res.innerHTML = `<span class="text-danger"><i class="ph ph-x-circle"></i> ${esc(r.message)}</span>`;
           Swal.fire('Gagal', r.message, 'error');
         }
       })
