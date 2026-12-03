@@ -183,7 +183,7 @@
     // 1) GANTI URL INI dengan URL Web App hasil Deploy Apps Script kamu
     //    (Deploy > New deployment > Web app > Execute as: Me > Who has access: Anyone > /exec)
     //    Hanya dipakai saat file ini berjalan di LUAR Apps Script (Blogger/Netlify).
-    window.APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwAuI1A1bhRNHekQTQzrcWR60Xi63VeGVOVss3iwEuISeNbDk1JQrIlRErRuZ2QUq7H/exec';
+    window.APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyarDfLXeyodqQPe6oLy-nSgc3htLoSMwLQADXvaTL_6MsDf3NzlPrTkJT4UitVdkmb/exec';
 
     // 2) Peta nama fungsi server -> urutan nama parameter,
     //    HARUS SAMA PERSIS dengan switch(action) di Code.gs (doPost)
@@ -210,6 +210,11 @@
       hapusSemuaDataInstansi: ['instansi', 'adminPassword'],
       bulkRenameInstansiPic: ['oldInstansi', 'oldPic', 'newInstansi', 'newPic', 'adminPassword'],
       renameKategori: ['oldName', 'newName', 'adminPassword'],
+      uploadSps: ['instansi', 'base64Data', 'fileName', 'adminPassword'],
+      getSpsInfo: ['instansi', 'adminPassword', 'picToken'],
+      getSpsFile: ['instansi', 'adminPassword', 'picToken'],
+      deleteSps: ['instansi', 'adminPassword'],
+      getSpsStatusAll: ['adminPassword'],
       getAllDataForAdmin: ['adminPassword'],
       scanAllNIKDuplicates: ['adminPassword'],
       cekNikGanda: ['id', 'excludeRow', 'excludeId', 'currentInstansi'],
@@ -586,8 +591,7 @@ const notify = {
     .header-brand{display:flex;align-items:center;gap:12px;z-index:2;flex:1;min-width:0}
     .header-logo{
       width:42px;height:42px;border-radius:14px;object-fit:contain;flex-shrink:0;display:none;
-      background:rgba(255,255,255,.18);border:1.5px solid rgba(255,255,255,.28);
-      box-shadow:0 4px 12px rgba(0,0,0,.12);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+      background:transparent;border:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;
     }
     .header-logo.visible{display:block}
     .header-title h2{
@@ -888,6 +892,7 @@ const notify = {
       background:radial-gradient(ellipse at 20% 0%,rgba(99,102,241,.35),transparent 60%);
       pointer-events:none;
     }
+    .sidebar-logo{ background:transparent !important; border:none !important; box-shadow:none !important; backdrop-filter:none !important; }
     .sidebar-logo{
       width:40px;height:40px;border-radius:12px;object-fit:contain;flex-shrink:0;display:none;
       background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.2);
@@ -2087,48 +2092,53 @@ const notify = {
             <div class="row g-3 g-md-3 mb-2">
               <div class="col-sm-6 col-md-6">
                 <label class="fml req"><i class="ph ph-buildings me-1" style="color:var(--primary)"></i>Nama Instansi</label>
-                <input type="text" class="form-control" id="instansi" placeholder="Contoh: SDN 01 Kuranji" onchange="this.value=this.value.replace(/\s+/g,' ').trim().toUpperCase();clearTimeout(_debounceInstansiTimer);saveToLocal();onInstansiChange()" oninput="saveToLocal();debouncedInstansiCheck();this.value=this.value.toUpperCase()" style="font-weight:600;text-transform:uppercase">
+                <input type="text" class="form-control" id="instansi" placeholder="Contoh: SDN 01 Kuranji" onchange="this.value=this.value.replace(/\s+/g,' ').trim().toUpperCase();clearTimeout(_debounceInstansiTimer);saveToLocal();onInstansiChange(true)" oninput="saveToLocal();debouncedInstansiCheck();this.value=this.value.toUpperCase()" style="font-weight:600;text-transform:uppercase">
                 <small id="instansiPicHint" class="text-primary d-none" style="font-size:.65rem"><i class="ph ph-magic-wand"></i> <span></span></small>
                 <div id="instansiValidFeedback" class="d-none mt-1" style="font-size:.72rem;display:flex;align-items:center;gap:4px"></div>
               </div>
               <div class="col-sm-6 col-md-6">
                 <label class="fml req"><i class="ph ph-user-focus me-1" style="color:var(--primary)"></i>Nama PIC / Kader</label>
-                <input type="text" class="form-control" id="pic" placeholder="Nama Penanggung Jawab" onchange="this.value=this.value.replace(/\s+/g,' ').trim().toUpperCase();clearTimeout(_debouncePicTimer);saveToLocal();onPicChange()" oninput="saveToLocal();debouncedPicCheck();this.value=this.value.toUpperCase()" style="font-weight:600;text-transform:uppercase">
+                <input type="text" class="form-control" id="pic" placeholder="Nama Penanggung Jawab" onchange="this.value=this.value.replace(/\s+/g,' ').trim().toUpperCase();clearTimeout(_debouncePicTimer);saveToLocal();onPicChange(true)" oninput="saveToLocal();debouncedPicCheck();this.value=this.value.toUpperCase()" style="font-weight:600;text-transform:uppercase">
                 <div id="picValidFeedback" class="d-none mt-1" style="font-size:.72rem;display:flex;align-items:center;gap:4px"></div>
               </div>
             </div>
+            <!-- Tombol Masuk (sebelum kontak dibuka) -->
+            <div id="masukRow" style="display:none;justify-content:flex-end;margin-top:8px">
+              <button type="button" id="btnMasukPic" class="btn btn-sm px-4 fw-bold" onclick="masukPic(0)" style="background:var(--primary);color:#fff;border:none;border-radius:var(--r-md)"><i class="ph ph-sign-in me-1"></i>Masuk</button>
+            </div>
             <!-- Pemisah -->
             <div class="idp-divider"></div>
-            <!-- Baris 2: No HP & Email (muncul setelah Instansi + PIC terisi) -->
-            <div id="contactSection" class="row g-3 g-md-3" style="display:none; animation: fadeInUp 0.4s ease-out;">
-              <div class="col-sm-6 col-md-4">
-                <label class="fml"><i class="ph ph-whatsapp-logo me-1" style="color:#25d366"></i>No HP / WhatsApp <small class="text-muted fw-normal" style="font-size:.6rem">(simpan ke DB)</small></label>
-                <div class="input-group">
-                  <span class="input-group-text" style="background:var(--input);border-color:var(--border);font-weight:700;color:var(--primary)">+62</span>
-                  <input type="tel" class="form-control" id="noHp" placeholder="8xxxxxxxxxx" oninput="formatNoHp(this);onContactFieldInput();" onchange="saveToLocal();autoFillFromNoHp();">
+            <!-- Kotak kontak: muncul hanya setelah Masuk -->
+            <div id="contactSection" style="display:none; animation: fadeInUp 0.4s ease-out;">
+              <div style="border:1px solid var(--border);border-radius:var(--r-md);background:var(--input);padding:12px 14px">
+                <div class="fw-bold mb-2" style="font-size:.8rem"><i class="ph ph-address-book me-1" style="color:var(--primary)"></i>Informasi Kontak Pelapor</div>
+                <div class="mb-2">
+                  <label class="fml"><i class="ph ph-whatsapp-logo me-1" style="color:#25d366"></i>No HP / WhatsApp <small class="text-muted fw-normal" style="font-size:.6rem">(simpan ke DB)</small></label>
+                  <div class="input-group">
+                    <span class="input-group-text" style="background:var(--card);border-color:var(--border);font-weight:700;color:var(--primary)">+62</span>
+                    <input type="tel" class="form-control" id="noHp" placeholder="8xxxxxxxxxx" oninput="formatNoHp(this);onContactFieldInput();" onchange="saveToLocal();autoFillFromNoHp();">
+                  </div>
+                  <small id="noHpAutoStatus" class="text-muted d-none" style="font-size:.65rem"><i class="ph ph-check-circle" style="color:var(--success)"></i> <span></span></small>
                 </div>
-                <small id="noHpAutoStatus" class="text-muted d-none" style="font-size:.65rem"><i class="ph ph-check-circle" style="color:var(--success)"></i> <span></span></small>
-              </div>
-              <div class="col-sm-6 col-md-4">
-                <label class="fml"><i class="ph ph-envelope me-1" style="color:var(--primary)"></i>Email <small class="text-danger fw-normal" style="font-size:.6rem">(Wajib)</small></label>
-                <div style="position:relative"><input type="email" class="form-control" id="emailPelapor" placeholder="contoh@email.com" style="padding-right:38px" onchange="saveToLocal();onContactFieldInput();cekEmailBaru();" oninput="onContactFieldInput();"><span id="emailVerifiedBadge" class="d-none" title="Email terverifikasi" style="position:absolute;right:11px;top:50%;transform:translateY(-50%);color:#16a34a;font-size:1.15rem;pointer-events:none"><i class="ph ph-check-circle"></i></span></div>
-                <small id="emailAutoStatus" class="text-muted d-none" style="font-size:.65rem"><i class="ph ph-check-circle" style="color:var(--success)"></i> <span></span></small>
-                <div id="emailVerifWrap" class="d-none mt-1">
-                  <small id="emailVerifStatus" class="d-block mb-1" style="font-size:.7rem"></small>
-                  <div class="input-group input-group-sm">
-                    <input type="text" class="form-control" id="kodeVerifikasi" maxlength="6" inputmode="numeric" placeholder="Kode dari admin" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
-                    <button type="button" class="btn btn-outline-primary" id="btnMintaKode" onclick="mintaKodeVerifikasi()">Minta Kode ke Admin</button>
+                <div class="mb-2">
+                  <label class="fml"><i class="ph ph-envelope me-1" style="color:var(--primary)"></i>Email <small class="text-danger fw-normal" style="font-size:.6rem">(Wajib)</small></label>
+                  <div style="position:relative"><input type="email" class="form-control" id="emailPelapor" placeholder="contoh@email.com" style="padding-right:38px" onchange="saveToLocal();onContactFieldInput();cekEmailBaru();" oninput="onContactFieldInput();"></div>
+                  <small id="emailAutoStatus" class="text-muted d-none" style="font-size:.65rem"><i class="ph ph-check-circle" style="color:var(--success)"></i> <span></span></small>
+                  <div id="emailVerifWrap" class="d-none mt-1">
+                    <small id="emailVerifStatus" class="d-block mb-1" style="font-size:.7rem"></small>
+                    <div class="input-group input-group-sm">
+                      <input type="text" class="form-control" id="kodeVerifikasi" maxlength="6" inputmode="numeric" placeholder="Kode dari admin" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
+                      <button type="button" class="btn btn-outline-primary" id="btnMintaKode" onclick="mintaKodeVerifikasi()">Minta Kode ke Admin</button>
+                    </div>
                   </div>
                 </div>
-              </div>
-              <div class="col-sm-12 col-md-4 d-flex flex-column justify-content-end">
-                <button type="button" id="btnSimpanKontak" class="btn btn-sm w-100 d-flex align-items-center justify-content-center gap-1 d-none"
-                  onclick="simpanKontakInstansi()"
-                  style="font-size:.8rem;padding:8px 12px;border-radius:var(--r-md);background:var(--secondary);border:none;color:#fff;font-weight:600;transition:all .2s">
-                  <i class="ph ph-floppy-disk-back"></i>
-                  <span id="btnSimpanKontakLabel">Simpan No HP & Email</span>
-                </button>
-                <small id="kontakSavedStatus" class="d-none mt-1 text-center" style="font-size:.65rem"></small>
+                <div id="kontakStatusMsg" class="small mb-1" style="font-size:.7rem"></div>
+                <small id="kontakSavedStatus" class="d-none d-block text-center mb-1" style="font-size:.65rem"></small>
+                <div class="d-flex flex-wrap gap-2 justify-content-end align-items-center mt-2">
+                  <button type="button" id="btnKeluarPic" class="btn btn-sm px-3 fw-bold d-none" onclick="keluarPic()" style="border:1px solid #dc2626;color:#dc2626;border-radius:var(--r-md);background:transparent"><i class="ph ph-sign-out me-1"></i>Keluar</button>
+                  <button type="button" id="btnEditKontak" class="btn btn-sm px-3 fw-bold d-none" onclick="editKontak()" style="border:1px solid var(--primary);color:var(--primary);border-radius:var(--r-md);background:transparent"><i class="ph ph-pencil-simple me-1"></i>Edit No HP &amp; Email</button>
+                  <button type="button" id="btnSimpanKontak" class="btn btn-sm px-3 fw-bold d-none" onclick="simpanKontakInstansi()" style="background:var(--secondary);border:none;color:#fff;border-radius:var(--r-md)"><i class="ph ph-floppy-disk-back me-1"></i><span id="btnSimpanKontakLabel">Simpan No HP &amp; Email</span></button>
+                </div>
               </div>
             </div>
           </div>
@@ -2671,6 +2681,51 @@ const notify = {
                   <button class="btn btn-warning w-100 py-2 fw-bold shadow-sm rounded-3 text-dark" onclick="changeAdminCredentials()">
                     <i class="ph ph-shield-check me-2"></i>Update Akun Admin
                   </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Identitas SPPG & Penandatangan -->
+          <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+            <div class="px-4 py-3 border-bottom" style="background: rgba(99,102,241,0.05)">
+              <div class="d-flex align-items-center">
+                <div class="p-2 rounded-3 me-3" style="background:rgba(99,102,241,.12);color:var(--primary)"><i class="ph ph-buildings fs-5"></i></div>
+                <div>
+                  <h6 class="mb-0 fw-bold" style="font-size: .9rem">Identitas SPPG &amp; Penandatangan</h6>
+                  <small class="text-muted" style="font-size: .75rem">Data ini dipakai di kop dokumen dan header aplikasi</small>
+                </div>
+              </div>
+            </div>
+            <div class="card-body p-4" style="background: var(--card)">
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label small fw-bold text-muted mb-1">Logo SPPG</label>
+                  <div class="d-flex align-items-center gap-3">
+                    <img id="idnLogoPreview" alt="" style="width:56px;height:56px;object-fit:contain;display:none;border-radius:10px">
+                    <input type="file" class="form-control form-control-sm" accept="image/*" onchange="handleLogoUpload(this)">
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small fw-bold text-muted mb-1">Foto Bangunan</label>
+                  <div class="d-flex align-items-center gap-3">
+                    <img id="idnBuildingPreview" alt="" style="width:88px;height:56px;object-fit:cover;display:none;border-radius:10px">
+                    <input type="file" class="form-control form-control-sm" accept="image/*" onchange="handleBuildingPhoto(this)">
+                  </div>
+                </div>
+                <div class="col-md-6"><label class="form-label small fw-bold text-muted mb-1">Nama SPPG</label><input type="text" id="idn_instansiName" class="form-control shadow-none"></div>
+                <div class="col-md-6"><label class="form-label small fw-bold text-muted mb-1">ID SPPG</label><input type="text" id="idn_sppgId" class="form-control shadow-none"></div>
+                <div class="col-md-6"><label class="form-label small fw-bold text-muted mb-1">Nama Yayasan</label><input type="text" id="idn_yayasanName" class="form-control shadow-none"></div>
+                <div class="col-md-6"><label class="form-label small fw-bold text-muted mb-1">Email SPPG</label><input type="email" id="idn_instansiEmail" class="form-control shadow-none"></div>
+                <div class="col-md-6"><label class="form-label small fw-bold text-muted mb-1">No HP SPPG</label><input type="text" id="idn_instansiPhone" class="form-control shadow-none"></div>
+                <div class="col-md-6"><label class="form-label small fw-bold text-muted mb-1">Alamat</label><input type="text" id="idn_instansiAddress" class="form-control shadow-none"></div>
+                <div class="col-md-6"><label class="form-label small fw-bold text-muted mb-1">Nama Ketua (Kepala SPPG)</label><input type="text" id="idn_kepalaName" class="form-control shadow-none"></div>
+                <div class="col-md-6"><label class="form-label small fw-bold text-muted mb-1">Nama PLOK</label><input type="text" id="idn_akuntanName" class="form-control shadow-none"></div>
+                <div class="col-md-6"><label class="form-label small fw-bold text-muted mb-1">Nama Mitra</label><input type="text" id="idn_mitraName" class="form-control shadow-none"></div>
+                <div class="col-md-6"><label class="form-label small fw-bold text-muted mb-1">Nama PLOG</label><input type="text" id="idn_agName" class="form-control shadow-none"></div>
+                <div class="col-md-6"><label class="form-label small fw-bold text-muted mb-1">Nama Chef</label><input type="text" id="idn_chefName" class="form-control shadow-none"></div>
+                <div class="col-12 mt-3">
+                  <button type="button" class="btn btn-primary w-100 py-2 fw-bold rounded-3" onclick="saveIdentitasSppg()"><i class="ph ph-floppy-disk me-2"></i>Simpan Identitas SPPG</button>
                 </div>
               </div>
             </div>
@@ -3766,7 +3821,7 @@ const notify = {
 
       <div class="modal-footer border-0 p-4 pt-0">
         <button type="button" class="btn btn-light btn-sm fw-bold px-3 rounded-pill me-auto" data-bs-dismiss="modal">BATAL</button>
-        <button class="btn btn-primary btn-sm fw-bold px-4 rounded-pill shadow-sm" onclick="simpanEdit()">
+        <button id="btnUpdateEdit" class="btn btn-primary btn-sm fw-bold px-4 rounded-pill shadow-sm" onclick="simpanEdit()">
           <i class="ph ph-floppy-disk me-1"></i> UPDATE DATA
         </button>
       </div>
@@ -3778,7 +3833,7 @@ const notify = {
   <div class="modal-dialog modal-xl">
     <div class="modal-content border-0 shadow-lg" style="background:var(--card);border-radius:var(--r-xl);overflow:hidden">
       <div class="modal-header border-0" style="background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff">
-        <h5 class="modal-title fw-bold text-white"><i class="ph ph-receipt me-2"></i>Invoice Honor PIC</h5>
+        <h5 class="modal-title fw-bold text-white"><i class="ph ph-printer me-2"></i>Cetak Data PIC</h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body p-0" style="background:#eef0f4"><div id="invoiceContent" class="p-4"></div></div>
@@ -4118,7 +4173,122 @@ function onContactFieldInput() {
 /**
  * Dipanggil saat instansi/PIC berubah — reset state kontak
  */
+var _kontakTerbuka = false;
+function toggleMasukRow() {
+  _kontakTerbuka = false;
+  var card = document.getElementById('contactSection');
+  if (card) card.style.display = 'none';
+  var row = document.getElementById('masukRow');
+  if (!row) return;
+  var inst = (document.getElementById('instansi').value || '').trim();
+  var pic = (document.getElementById('pic').value || '').trim();
+  row.style.display = (inst && pic) ? 'flex' : 'none';
+}
+// Kunci / buka No HP & Email (terkunci setelah Masuk untuk user lama)
+function _kontakKunci(kunci) {
+  ['noHp', 'emailPelapor'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.readOnly = !!kunci;
+    el.disabled = !!kunci;
+    el.style.pointerEvents = kunci ? 'none' : '';
+    el.style.opacity = kunci ? '0.85' : '';
+    el.style.background = kunci ? 'var(--input)' : '';
+  });
+}
+function masukPic(retry) {
+  var inst = normInstPic(document.getElementById('instansi').value);
+  var pic = normInstPic(document.getElementById('pic').value);
+  if (!inst || !pic) return;
+  if (_instansiPicCache[inst] === undefined) {
+    if ((retry || 0) >= 6) { Swal.fire('Info', 'Gagal memuat data instansi, coba lagi.', 'info'); return; }
+    onInstansiChange(true);
+    setTimeout(function () { masukPic((retry || 0) + 1); }, 500);
+    return;
+  }
+  _kontakTerbuka = true;
+  var row = document.getElementById('masukRow');
+  if (row) row.style.display = 'none';
+  showContactSection();
+  var card = document.getElementById('contactSection');
+  if (card) card.style.display = '';
+  var btnKeluarShow = document.getElementById('btnKeluarPic');
+  if (btnKeluarShow) btnKeluarShow.classList.remove('d-none');
+  var btnEdit = document.getElementById('btnEditKontak');
+  var btnSimpan = document.getElementById('btnSimpanKontak');
+  var msg = document.getElementById('kontakStatusMsg');
+  var noHpDigits = (document.getElementById('noHp').value || '').replace(/[^0-9]/g, '');
+  var emailVal = (document.getElementById('emailPelapor').value || '').trim();
+  var lengkap = noHpDigits.length >= 8 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal);
+
+  if (_pasanganValidCache(inst, pic)) {
+    try { refreshData(); } catch (e) {}
+    try { refreshSummary(); } catch (e) {}
+    if (lengkap) {
+      // Data lengkap: tampilkan terkunci, Edit untuk ubah
+      _kontakKunci(true);
+      if (btnEdit) btnEdit.classList.remove('d-none');
+      if (btnSimpan) btnSimpan.classList.add('d-none');
+      if (msg) msg.innerHTML = '';
+      Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Masuk berhasil', timer: 1500, showConfirmButton: false });
+    } else {
+      // Data belum lengkap: minta dilengkapi
+      _kontakKunci(false);
+      if (btnEdit) btnEdit.classList.add('d-none');
+      if (btnSimpan) btnSimpan.classList.remove('d-none');
+      if (msg) msg.innerHTML = '<span class="text-danger fw-bold"><i class="ph ph-warning"></i> Data No HP dan Email belum lengkap. Lengkapi lalu tekan Simpan.</span>';
+    }
+  } else {
+    // User baru
+    _kontakKunci(false);
+    if (btnEdit) btnEdit.classList.add('d-none');
+    if (btnSimpan) btnSimpan.classList.remove('d-none');
+    if (msg) msg.innerHTML = '<span class="text-primary fw-bold"><i class="ph ph-info"></i> Instansi & PIC baru. Isi No HP & Email, lalu minta kode verifikasi ke admin.</span>';
+  }
+}
+function keluarPic() {
+  Swal.fire({ icon: 'question', title: 'Keluar dari sesi?', text: 'Nama PIC akan dikosongkan. Nama Instansi tetap. Untuk masuk lagi, isi Nama PIC lalu tekan Masuk.', showCancelButton: true, confirmButtonText: 'Keluar', cancelButtonText: 'Batal', confirmButtonColor: '#dc2626' })
+    .then(function (r) { if (r.isConfirmed) _doKeluarPic(); });
+}
+function _doKeluarPic() {
+  try {
+    Object.keys(sessionStorage).forEach(function (k) { if (k.indexOf('mbg_pic_') === 0) sessionStorage.removeItem(k); });
+  } catch (e) {}
+  currentPicToken = ''; currentPicScope = '';
+  _kontakTerbuka = false;
+  var picEl = document.getElementById('pic'); if (picEl) picEl.value = '';
+  var noHpEl = document.getElementById('noHp'); if (noHpEl) noHpEl.value = '';
+  var emailEl = document.getElementById('emailPelapor'); if (emailEl) emailEl.value = '';
+  _instansiPicValidState.picValid = null;
+  setPicValidFeedback(null);
+  resetKontakState();
+  var btnKeluar = document.getElementById('btnKeluarPic'); if (btnKeluar) btnKeluar.classList.add('d-none');
+  var msg = document.getElementById('kontakStatusMsg'); if (msg) msg.innerHTML = '';
+  allDataCache = [];
+  var tc = document.getElementById('todayCount'); if (tc) tc.textContent = '';
+  var dl = document.getElementById('dataListContainer');
+  if (dl) dl.innerHTML = `<div class="text-center py-4 text-muted"><i class="ph ph-sign-in fs-2 d-block mb-2"></i><span class="fw-bold">Tekan Masuk untuk melihat data</span></div>`;
+  var sc = document.getElementById('summaryContainer'); if (sc) sc.style.display = 'none';
+  var scc = document.getElementById('summaryContent'); if (scc) scc.innerHTML = '';
+  saveToLocal();
+  toggleMasukRow();
+  Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Sudah keluar. Isi Nama PIC lalu tekan Masuk.', timer: 2000, showConfirmButton: false });
+}
+function editKontak() {
+  _kontakKunci(false);
+  var btnEdit = document.getElementById('btnEditKontak');
+  if (btnEdit) btnEdit.classList.add('d-none');
+  var btnSimpan = document.getElementById('btnSimpanKontak');
+  if (btnSimpan) btnSimpan.classList.remove('d-none');
+  var msg = document.getElementById('kontakStatusMsg');
+  if (msg) msg.innerHTML = '';
+  var noHp = document.getElementById('noHp');
+  if (noHp) noHp.focus();
+}
 function resetKontakState() {
+  var btnEditK = document.getElementById('btnEditKontak');
+  if (btnEditK) btnEditK.classList.add('d-none');
+  _kontakKunci(false);
   _kontakSaved = { noHp: '', email: '' };
   _kontakMode = 'simpan';
   const btn = document.getElementById('btnSimpanKontak');
@@ -4171,15 +4341,15 @@ function cekEmailBaru() {
         setVerified(true);
         status.innerHTML = '<span style="color:#16a34a;font-weight:600"><i class="ph ph-check-circle"></i> Email sudah terverifikasi.</span>';
         kodeEl.classList.add('d-none'); btnKode.classList.add('d-none');
-      } else if (!isPairBaru()) {
-        // Instansi + PIC sudah terdaftar: email baru tidak perlu kode verifikasi
+      } else if (!isPairBaru() && email === ((_kontakSaved && _kontakSaved.email) || '').toLowerCase()) {
+        // Instansi + PIC sudah terdaftar dan email tidak berubah: tidak perlu kode
         setVerified(false);
         status.innerHTML = '<span class="text-muted"><i class="ph ph-info"></i> Instansi & PIC sudah terdaftar, verifikasi email tidak diperlukan.</span>';
         kodeEl.classList.add('d-none'); btnKode.classList.add('d-none');
       } else {
         // Instansi / PIC baru: wajib kode verifikasi dari admin
         setVerified(false);
-        status.innerHTML = '<span class="text-danger"><i class="ph ph-warning"></i> Instansi/PIC baru. Minta kode verifikasi ke admin.</span>';
+        status.innerHTML = '<span class="text-danger"><i class="ph ph-warning"></i> ' + (isPairBaru() ? 'Instansi/PIC baru.' : 'Email diubah.') + ' Minta kode verifikasi ke admin.</span>';
         kodeEl.classList.remove('d-none'); btnKode.classList.remove('d-none');
       }
     })
@@ -4321,6 +4491,7 @@ function autoFillNoHp() {
   const instansi = document.getElementById('instansi').value.trim();
   const pic = document.getElementById('pic').value.trim();
   const noHpEl = document.getElementById('noHp');
+  if (!_kontakTerbuka) return; // baru setelah tombol Masuk
   if (noHpEl.value.trim()) return;
   if (!instansi || !pic) return;
 
@@ -4431,11 +4602,11 @@ let _debounceInstansiTimer = null;
 let _debouncePicTimer = null;
 function debouncedInstansiCheck() {
   clearTimeout(_debounceInstansiTimer);
-  _debounceInstansiTimer = setTimeout(onInstansiChange, 600);
+  _debounceInstansiTimer = setTimeout(function () { onInstansiChange(false); }, 600);
 }
 function debouncedPicCheck() {
   clearTimeout(_debouncePicTimer);
-  _debouncePicTimer = setTimeout(onPicChange, 600);
+  _debouncePicTimer = setTimeout(function () { onPicChange(false); }, 600);
 }
 
 function normInstPic(str) {
@@ -4450,15 +4621,18 @@ function selectRegisteredPic(picName) {
   onPicChange();
 }
 
-function onInstansiChange() {
+function onInstansiChange(fromBlur) {
+  toggleMasukRow();
   const instEl = document.getElementById('instansi');
   const instansi = normInstPic(instEl ? instEl.value : '');
-  if (instEl && instEl.value !== instansi && instansi) instEl.value = instansi;
+  // Hanya rapikan spasi saat field ditinggalkan, agar spasi saat mengetik tidak hilang
+  if (fromBlur && instEl && instEl.value !== instansi && instansi) instEl.value = instansi;
   // Reset validasi PIC juga karena instansi berubah
   _instansiPicValidState = { instansiValid: null, picValid: null, checking: false };
   setInstansiValidFeedback(null);
   setPicValidFeedback(null);
   resetKontakState();
+  _isiKontakDariMatch(null);
 
   if (!instansi) { hideInstansiPicHint(); return; }
   const instKey = instansi;
@@ -4513,6 +4687,21 @@ function onInstansiChange() {
   }, 600);
 }
 
+// Isi No HP & Email sesuai PIC terpilih; kosongkan jika PIC tidak punya data (m = null)
+function _isiKontakDariMatch(m) {
+  var noHpEl = document.getElementById('noHp');
+  var emailEl = document.getElementById('emailPelapor');
+  var raw = '';
+  if (m && m.noHp) {
+    raw = String(m.noHp).replace(/[^0-9]/g, '');
+    if (raw.startsWith('62') && raw.length > 10) raw = raw.substring(2);
+    else if (raw.startsWith('0')) raw = raw.substring(1);
+  }
+  if (raw.length >= 8) _applyNoHpAutofill(noHpEl, raw, 'server');
+  else if (noHpEl) noHpEl.value = '';
+  if (emailEl) emailEl.value = (m && m.email) ? m.email : '';
+  return { noHp: raw.length >= 8 ? raw : '', email: (m && m.email) ? m.email : '' };
+}
 function applyInstansiPicMapping(mappingData, instansi) {
   const picEl = document.getElementById('pic');
   const noHpEl = document.getElementById('noHp');
@@ -4540,27 +4729,12 @@ function applyInstansiPicMapping(mappingData, instansi) {
       _flashField(picEl);
     }
 
-    // Auto-fill No HP SELALU ketika instansi+PIC cocok
-    let savedRawHp = '';
-    if (matched.noHp) {
-      let rawHp = matched.noHp.replace(/[^0-9]/g, '');
-      if (rawHp.startsWith('62') && rawHp.length > 10) rawHp = rawHp.substring(2);
-      else if (rawHp.startsWith('0')) rawHp = rawHp.substring(1);
-      if (rawHp.length >= 8) {
-        _applyNoHpAutofill(noHpEl, rawHp, 'server');
-        _showAutoStatus('noHpAutoStatus', 'No HP otomatis dari data ' + esc(instansi));
-        savedRawHp = rawHp;
-      }
-    }
-
-    // Auto-fill Email SELALU ketika instansi+PIC cocok
-    let savedEmail = '';
-    if (matched.email) {
-      emailEl.value = matched.email;
-      _flashField(emailEl);
-      _showAutoStatus('emailAutoStatus', 'Email otomatis dari data ' + esc(instansi));
-      savedEmail = matched.email;
-    }
+    // Isi No HP & Email sesuai PIC ini (kosong jika data PIC tidak punya)
+    const _kA = _isiKontakDariMatch(matched);
+    let savedRawHp = _kA.noHp;
+    let savedEmail = _kA.email;
+    if (savedRawHp) _showAutoStatus('noHpAutoStatus', 'No HP otomatis dari data ' + esc(instansi));
+    if (savedEmail) { _flashField(emailEl); _showAutoStatus('emailAutoStatus', 'Email otomatis dari data ' + esc(instansi)); }
 
     // Tandai kontak sebagai sudah tersimpan di DB (tidak perlu tombol Simpan)
     markKontakAsSaved(savedRawHp, savedEmail);
@@ -4569,7 +4743,7 @@ function applyInstansiPicMapping(mappingData, instansi) {
   }
 
   // Tampilkan hint jika ada lebih dari 1 PIC
-  if (mappingData.length > 1 && !currentPic) {
+  if (mappingData.length > 1 && !currentPic && isAdmin) {
     hintEl.classList.remove('d-none');
     hintEl.querySelector('span').innerHTML = mappingData.length + ' PIC terdaftar (klik untuk pilih): ' + mappingData.map(m => `<a href="javascript:void(0)" onclick="selectRegisteredPic('${esc(m.pic).replace(/'/g,"\\'")}')" class="fw-bold text-decoration-underline me-1">${esc(m.pic)}</a>`).join(', ');
   } else if (matched && currentPic) {
@@ -4587,7 +4761,7 @@ function applyInstansiPicMapping(mappingData, instansi) {
     } else {
       const regNames = mappingData.map(m => `<a href="javascript:void(0)" onclick="selectRegisteredPic('${esc(m.pic).replace(/'/g,"\\'")}')" class="fw-bold text-decoration-underline" style="color:#b45309">${esc(m.pic)}</a>`).join(', ');
       _instansiPicValidState.picValid = 'warning';
-      setPicValidFeedback('warning', `PIC terdaftar di instansi ini: ${regNames} — pastikan nama PIC tidak ganda/berbeda di 1 instansi`);
+      setPicValidFeedback('warning', `${isAdmin ? 'PIC terdaftar di instansi ini: ' + regNames : 'PIC lain sudah terdaftar di instansi ini'} — pastikan nama PIC tidak ganda/berbeda di 1 instansi`);
     }
   } else if (mappingData.length === 1 && matched) {
     // Auto-filled satu PIC → valid
@@ -4596,12 +4770,13 @@ function applyInstansiPicMapping(mappingData, instansi) {
   }
 }
 
-function onPicChange() {
+function onPicChange(fromBlur) {
+  toggleMasukRow();
   // Ketika PIC berubah, coba auto-fill No HP & Email dari cache
   const instansi = normInstPic(document.getElementById('instansi').value);
   const picEl = document.getElementById('pic');
   const pic = normInstPic(picEl ? picEl.value : '');
-  if (picEl && pic && picEl.value !== pic) picEl.value = pic;
+  if (fromBlur && picEl && pic && picEl.value !== pic) picEl.value = pic;
 
   // Reset feedback PIC dan state kontak
   setPicValidFeedback(null);
@@ -4626,32 +4801,16 @@ function onPicChange() {
   if (!cached || !cached.length) return;
 
   const matched = cached.find(m => normInstPic(m.pic) === pic);
-  if (!matched) return;
+  if (!matched) { _isiKontakDariMatch(null); markKontakAsSaved('', ''); saveToLocal(); return; }
 
-  const noHpEl = document.getElementById('noHp');
   const emailEl = document.getElementById('emailPelapor');
 
-  // SELALU auto-fill No HP ketika instansi+PIC cocok
-  let savedRawHp2 = '';
-  if (matched.noHp) {
-    let rawHp = matched.noHp.replace(/[^0-9]/g, '');
-    if (rawHp.startsWith('62') && rawHp.length > 10) rawHp = rawHp.substring(2);
-    else if (rawHp.startsWith('0')) rawHp = rawHp.substring(1);
-    if (rawHp.length >= 8) {
-      _applyNoHpAutofill(noHpEl, rawHp, 'cache');
-      _showAutoStatus('noHpAutoStatus', 'No HP otomatis dari data ' + esc(instansi));
-      savedRawHp2 = rawHp;
-    }
-  }
-
-  // SELALU auto-fill Email ketika instansi+PIC cocok
-  let savedEmail2 = '';
-  if (matched.email) {
-    emailEl.value = matched.email;
-    _flashField(emailEl);
-    _showAutoStatus('emailAutoStatus', 'Email otomatis dari data ' + esc(instansi));
-    savedEmail2 = matched.email;
-  }
+  // Isi No HP & Email sesuai PIC ini (kosong jika data PIC tidak punya)
+  const _kC = _isiKontakDariMatch(matched);
+  let savedRawHp2 = _kC.noHp;
+  let savedEmail2 = _kC.email;
+  if (savedRawHp2) _showAutoStatus('noHpAutoStatus', 'No HP otomatis dari data ' + esc(instansi));
+  if (savedEmail2) { _flashField(emailEl); _showAutoStatus('emailAutoStatus', 'Email otomatis dari data ' + esc(instansi)); }
 
   // Tandai kontak sebagai sudah tersimpan di DB (tidak perlu tombol Simpan)
   markKontakAsSaved(savedRawHp2, savedEmail2);
@@ -4675,6 +4834,13 @@ function hideInstansiPicHint() {
  * Trigger validasi PIC terhadap cache instansi yang sudah ada.
  * Jika cache tidak punya data (instansi tidak dikenal), langsung tandai invalid.
  */
+var _muatDataPicTimer = null;
+function _jadwalMuatDataPic() {
+  clearTimeout(_muatDataPicTimer);
+  _muatDataPicTimer = setTimeout(function () {
+    try { if (typeof refreshData === 'function') refreshData(); } catch (e) {}
+  }, 300);
+}
 function _triggerPicValidation(instansi, pic) {
   if (!instansi || !pic) return;
   const instKey = normInstPic(instansi);
@@ -4694,10 +4860,11 @@ function _triggerPicValidation(instansi, pic) {
     if (matched) {
       _instansiPicValidState.picValid = true;
       setPicValidFeedback(true);
+      _jadwalMuatDataPic();
     } else {
       const regNames = cached.map(m => `<a href="javascript:void(0)" onclick="selectRegisteredPic('${esc(m.pic).replace(/'/g,"\\'")}')" class="fw-bold text-decoration-underline" style="color:#b45309">${esc(m.pic)}</a>`).join(', ');
       _instansiPicValidState.picValid = 'warning';
-      setPicValidFeedback('warning', `PIC terdaftar di instansi ini: ${regNames} — pastikan nama PIC tidak ganda/berbeda di 1 instansi`);
+      setPicValidFeedback('warning', `${isAdmin ? 'PIC terdaftar di instansi ini: ' + regNames : 'PIC lain sudah terdaftar di instansi ini'} — pastikan nama PIC tidak ganda/berbeda di 1 instansi`);
     }
     return;
   }
@@ -4782,7 +4949,7 @@ function showContactSection() {
   const pic = document.getElementById('pic').value.trim();
   const el = document.getElementById('contactSection');
   if (!el) return;
-  if (instansi && pic) {
+  if (instansi && pic && _kontakTerbuka) {
     if (el.style.display === 'none') {
       el.style.display = '';
       el.style.animation = 'none';
@@ -4830,7 +4997,7 @@ function _checkInstansiPicBeforeSimpan(instansi, pic) {
       instansiExists: true,
       picExists: false,
       registeredPics: regPics,
-      msg: `Instansi <strong>"${esc(instansi)}"</strong> sudah memiliki PIC/Kader terdaftar:<ul style="text-align:left;margin-top:6px;margin-bottom:8px">${picList}</ul>` +
+      msg: `Instansi <strong>"${esc(instansi)}"</strong> sudah memiliki PIC/Kader terdaftar.${isAdmin ? '<ul style="text-align:left;margin-top:6px;margin-bottom:8px">' + picList + '</ul>' : ''}` +
            `Anda mengetikkan PIC <strong>"${esc(pic)}"</strong>. Nama PIC/Kader di satu Instansi sebaiknya konsisten dan tidak ganda/berbeda.`
     };
   }
@@ -5671,6 +5838,70 @@ function closeDocPreviewModal() {
   const container = document.getElementById('docPreviewModalContainer');
   if (container) container.innerHTML = '';
 }
+// ===== Identitas SPPG (card Ubah Kredensial) =====
+function _isiIdentitasForm(r) {
+  r = r || {};
+  var m = { idn_instansiName: r.instansiName, idn_sppgId: r.sppgId, idn_yayasanName: r.yayasanName,
+            idn_instansiEmail: r.instansiEmail, idn_instansiPhone: r.instansiPhone, idn_instansiAddress: r.instansiAddress,
+            idn_kepalaName: r.kepalaName, idn_akuntanName: r.akuntanName, idn_mitraName: r.mitraName,
+            idn_agName: r.agName, idn_chefName: r.chefName };
+  Object.keys(m).forEach(function (id) { var el = document.getElementById(id); if (el) el.value = m[id] || ''; });
+  var lp = document.getElementById('idnLogoPreview');
+  if (lp) { lp.src = r.logoBase64 || ''; lp.style.display = r.logoBase64 ? '' : 'none'; }
+  var bp = document.getElementById('idnBuildingPreview');
+  if (bp) { bp.src = r.buildingPhoto || ''; bp.style.display = r.buildingPhoto ? '' : 'none'; }
+}
+function handleBuildingPhoto(input) {
+  var file = input.files && input.files[0];
+  if (!file) return;
+  if (!file.type.startsWith('image/')) { Swal.fire('Error', 'Hanya file gambar yang diperbolehkan', 'error'); input.value = ''; return; }
+  var reader = new FileReader();
+  reader.onload = function (e) {
+    var img = new Image();
+    img.onload = function () {
+      var out = '';
+      var dims = [480, 360, 300];
+      var qual = [0.6, 0.45, 0.35];
+      for (var d = 0; d < dims.length && !out; d++) {
+        for (var q = 0; q < qual.length && !out; q++) {
+          var w = img.width, h = img.height, maxDim = dims[d];
+          if (w > maxDim || h > maxDim) { if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; } else { w = Math.round(w * maxDim / h); h = maxDim; } }
+          var c = document.createElement('canvas'); c.width = w; c.height = h;
+          c.getContext('2d').drawImage(img, 0, 0, w, h);
+          var b64 = c.toDataURL('image/jpeg', qual[q]);
+          if (b64.length <= 40000) out = b64;
+        }
+      }
+      if (!out) { Swal.fire('Error', 'Foto terlalu besar setelah kompresi. Gunakan foto yang lebih kecil.', 'error'); input.value = ''; return; }
+      SIG.buildingPhoto = out;
+      var bp = document.getElementById('idnBuildingPreview');
+      if (bp) { bp.src = out; bp.style.display = ''; }
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+function saveIdentitasSppg() {
+  var v = function (id) { var el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; };
+  var data = {
+    instansiName: v('idn_instansiName'), sppgId: v('idn_sppgId'), yayasanName: v('idn_yayasanName'),
+    instansiEmail: v('idn_instansiEmail'), instansiPhone: v('idn_instansiPhone'), instansiAddress: v('idn_instansiAddress'),
+    kepalaName: v('idn_kepalaName'), akuntanName: v('idn_akuntanName'),
+    mitraName: v('idn_mitraName'), agName: v('idn_agName'), chefName: v('idn_chefName'),
+    logoBase64: SIG.logoBase64 || '', buildingPhoto: SIG.buildingPhoto || ''
+  };
+  google.script.run.withSuccessHandler(function (r) {
+    if (r && r.success) {
+      SIG = Object.assign({}, SIG, data);
+      updateHeaderInfo();
+      _isiIdentitasForm(SIG);
+      Swal.fire({ icon: 'success', title: 'Identitas SPPG tersimpan', timer: 1500, showConfirmButton: false });
+    } else {
+      Swal.fire('Gagal', (r && r.message) || 'Gagal menyimpan', 'error');
+    }
+  }).withFailureHandler(function (err) { Swal.fire('Error', err.message || 'Gagal menyimpan', 'error'); })
+    .saveSignatureSettings(data, currentPass);
+}
 function loadSignatureSettings() {
   google.script.run.withSuccessHandler(res => {
     SIG = res;
@@ -5686,6 +5917,7 @@ function loadSignatureSettings() {
     document.getElementById('yayasanName').value   = res.yayasanName || '';
     updateHeaderInfo();
     updateLogoPreview(res.logoBase64 || '');
+    _isiIdentitasForm(res);
     updateDocCompletion();
     const saveStatus = document.getElementById('docSaveStatus');
     if (saveStatus) { saveStatus.innerHTML = '<i class="ph ph-check-circle me-1"></i>Tersimpan'; saveStatus.classList.add('saved'); }
@@ -5703,14 +5935,39 @@ function updateHeaderInfo() {
   if(instansiEl) instansiEl.textContent = (SIG.instansiName || 'SPPG TAKTAKAN KURANI 2').toUpperCase();
   if(yayasanEl) yayasanEl.textContent = (SIG.yayasanName || 'YAYASAN INSAN BANTEN BERGIZI').toUpperCase();
   const logoSrc = SIG.logoBase64 || '';
-  if(logoEl) {
-    logoEl.src = logoSrc;
-    logoEl.classList.toggle('visible', !!logoSrc);
-  }
-  if(sidebarLogoEl) {
-    sidebarLogoEl.src = logoSrc;
-    sidebarLogoEl.classList.toggle('visible', !!logoSrc);
-  }
+  _prepLogo(logoSrc, function (out) {
+    if(logoEl) { logoEl.src = out; logoEl.classList.toggle('visible', !!out); }
+    if(sidebarLogoEl) { sidebarLogoEl.src = out; sidebarLogoEl.classList.toggle('visible', !!out); }
+  });
+}
+// Logo: latar gelap dibuat transparan (berlaku untuk header, sidebar, dan kop cetak)
+var _logoCacheSrc = '', _logoCacheOut = '';
+var _logoProcessed = '';
+function _prepLogo(src, cb) {
+  if (!src) { _logoProcessed = ''; if (cb) cb(''); return; }
+  if (src === _logoCacheSrc && _logoCacheOut) { _logoProcessed = _logoCacheOut; if (cb) cb(_logoCacheOut); return; }
+  var img = new Image();
+  img.onload = function () {
+    try {
+      var c = document.createElement('canvas');
+      c.width = img.naturalWidth; c.height = img.naturalHeight;
+      var ctx = c.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+      var d = ctx.getImageData(0, 0, c.width, c.height);
+      var px = d.data;
+      for (var i = 0; i < px.length; i += 4) {
+        var mx = Math.max(px[i], px[i + 1], px[i + 2]);
+        if (mx < 45) px[i + 3] = 0;            // latar gelap -> transparan
+        else if (mx < 85) px[i + 3] = Math.round(255 * (mx - 45) / 40); // tepi halus
+      }
+      ctx.putImageData(d, 0, 0);
+      var out = c.toDataURL('image/png');
+      _logoCacheSrc = src; _logoCacheOut = out; _logoProcessed = out;
+      if (cb) cb(out);
+    } catch (e) { _logoProcessed = src; if (cb) cb(src); }
+  };
+  img.onerror = function () { _logoProcessed = src; if (cb) cb(src); };
+  img.src = src;
 }
 function updateLogoPreview(base64) {
   const preview = document.getElementById('logoPreview');
@@ -6549,6 +6806,12 @@ function refreshSummary() {
   const pic = document.getElementById('pic').value.trim();
   const el = document.getElementById('summaryContainer');
   if(!instansi || !pic) { el.style.display = 'none'; return; }
+  if (!_kontakTerbuka) {
+    // Statistik baru tampil setelah tombol Masuk ditekan
+    el.style.display = 'none';
+    document.getElementById('summaryContent').innerHTML = '';
+    return;
+  }
   google.script.run.withSuccessHandler(summary => {
     if(!summary || !Object.keys(summary).length) { el.style.display = 'none'; return; }
     const activeCats = Object.keys(summary).sort().filter(cat => (summary[cat].totalPria + summary[cat].totalWanita) > 0);
@@ -6633,17 +6896,32 @@ function toggleDetailPerKategori() {
     if(btnIcon && btnIcon.classList.contains('ph-eye-slash')) btnIcon.classList.replace('ph-eye-slash', 'ph-eye');
   }
 }
+var _picAksesWarnScope = '';
+// Cek cepat: pasangan instansi+PIC ada di cache data (sudah terdaftar)
+function _pasanganValidCache(instansi, pic) {
+  var c = _instansiPicCache[normInstPic(instansi)];
+  if (!c || !c.length) return false;
+  var p = normInstPic(pic);
+  return c.some(function (m) { return normInstPic(m.pic) === p; });
+}
+var _picRefreshSilent = false, _picSilentFailCb = null;
 function ensurePicLogin(instansi, pic, callback) {
-  if (isAdmin && currentPass) { callback(''); return; }
+  if (isAdmin && currentPass) { _picRefreshSilent = false; callback(''); return; }
   const key = 'mbg_pic_auth_' + btoa(unescape(encodeURIComponent(String(instansi).trim().toUpperCase() + '|' + String(pic).trim().toUpperCase())));
   const scope = String(instansi).trim().toUpperCase() + '|' + String(pic).trim().toUpperCase();
   const saved = sessionStorage.getItem(key) || (currentPicScope === scope ? currentPicToken : '');
-  if (saved) { currentPicToken = saved; currentPicScope = scope; callback(saved); return; }
+  if (saved) { _picRefreshSilent = false; currentPicToken = saved; currentPicScope = scope; callback(saved); return; }
   google.script.run.withSuccessHandler(function(r) {
+    var _silent = _picRefreshSilent; _picRefreshSilent = false;
     if (!r || !r.success || !r.token) {
+      if (_silent) { if (typeof _picSilentFailCb === 'function') _picSilentFailCb(); return; }
+      // Tampilkan sekali per pasangan; muncul lagi hanya jika instansi/PIC diganti
+      if (_picAksesWarnScope === scope) return;
+      _picAksesWarnScope = scope;
       Swal.fire('Akses PIC diperlukan', (r && r.message) || 'Instansi atau PIC tidak ditemukan.', 'warning');
       return;
     }
+    _picAksesWarnScope = '';
     currentPicToken = r.token; currentPicScope = scope;
     sessionStorage.setItem('mbg_pic_token', r.token);
     sessionStorage.setItem('mbg_pic_scope', scope);
@@ -6663,7 +6941,24 @@ function refreshData() {
     document.getElementById('todayCount').textContent = '0';
     return;
   }
+  if (!_kontakTerbuka) {
+    // Data baru tampil setelah tombol Masuk ditekan; menu tetap ada
+    el.innerHTML = `<div class="text-center py-4 text-muted"><i class="ph ph-sign-in fs-2 d-block mb-2"></i><span class="fw-bold">Tekan Masuk untuk melihat data</span></div>`;
+    allDataCache = [];
+    document.getElementById('todayCount').textContent = '';
+    return;
+  }
+  if (!isAdmin && !_pasanganValidCache(instansi, pic)) {
+    el.innerHTML = `<div class="text-center py-4 text-muted"><i class="ph ph-info fs-2 d-block mb-2"></i><span class="fw-bold">Pilih Instansi & PIC yang terdaftar untuk melihat data</span></div>`;
+    document.getElementById('todayCount').textContent = '0';
+    return;
+  }
   el.innerHTML = `<div class="text-center py-5"><div class="spinner-border text-primary spinner-border-sm"></div><br><small class="text-muted mt-2 d-block">Memuat data...</small></div>`;
+  _picRefreshSilent = true;
+  _picSilentFailCb = function () {
+    el.innerHTML = `<div class="text-center py-4 text-muted"><i class="ph ph-info fs-2 d-block mb-2"></i><span class="fw-bold">Pilih Instansi & PIC yang terdaftar untuk melihat data</span></div>`;
+    document.getElementById('todayCount').textContent = '0';
+  };
   ensurePicLogin(instansi, pic, function(picToken) {
   google.script.run.withSuccessHandler(d => {
     if (d && d.unauthorized) { currentPicToken = ''; currentPicScope = ''; sessionStorage.removeItem('mbg_pic_token'); sessionStorage.removeItem('mbg_pic_scope'); sessionStorage.removeItem('mbg_pic_auth_' + btoa(unescape(encodeURIComponent(instansi.trim().toUpperCase() + '|' + pic.trim().toUpperCase())))); ensurePicLogin(instansi, pic, function(){ refreshData(); }); return; }
@@ -7389,7 +7684,143 @@ function unduhExcelDataMasukDenganMode(mode) {
   const tanggal = new Date().toISOString().split('T')[0];
   XLSX.writeFile(wb, 'Data_Masuk_' + safeInstansi + '_' + (mode === 'lengkap' ? 'Lengkap' : 'Semua') + '_' + tanggal + '.xlsx');
 }
+// ===== SPS BGN =====
+var _spsCtx = null;
+var _spsMap = {};
+function loadSpsMap(cb) {
+  google.script.run
+    .withSuccessHandler(function (r) { _spsMap = (r && r.map) ? r.map : {}; if (cb) cb(); })
+    .withFailureHandler(function () { if (cb) cb(); })
+    .getSpsStatusAll(currentPass);
+}
+function lihatSpsAdmin(instansi) {
+  _spsCtx = { instansi: instansi, pic: '' };
+  unduhSpsBgn();
+}
+function uploadSpsGroup(groupKey) {
+  var instansi = String(groupKey).split('|')[0];
+  google.script.run
+    .withSuccessHandler(function (info) {
+      if (info && info.exists) {
+        var tgl = info.uploadedAt ? new Date(info.uploadedAt).toLocaleString('id-ID') : '';
+        Swal.fire({
+          icon: 'info', title: 'SPS BGN',
+          html: 'Instansi: <strong>' + esc(instansi) + '</strong><br>File: <strong>' + esc(info.name || '') + '</strong><br><span class=\"text-muted small\">' + esc(tgl) + '</span>',
+          showDenyButton: true, showCancelButton: true,
+          confirmButtonText: 'Ganti', denyButtonText: 'Hapus', cancelButtonText: 'Batal',
+          confirmButtonColor: '#6366f1', denyButtonColor: '#dc2626'
+        }).then(function (r) {
+          if (r.isConfirmed) _pilihFileSps(instansi);
+          else if (r.isDenied) hapusSpsGroup(instansi);
+        });
+      } else {
+        _pilihFileSps(instansi);
+      }
+    })
+    .withFailureHandler(function () { _pilihFileSps(instansi); })
+    .getSpsInfo(instansi, currentPass, '');
+}
+function hapusSpsGroup(instansi) {
+  Swal.fire({ icon: 'warning', title: 'Hapus SPS?', text: 'File SPS untuk ' + instansi + ' akan dihapus.', showCancelButton: true, confirmButtonText: 'Hapus', cancelButtonText: 'Batal', confirmButtonColor: '#dc2626' })
+    .then(function (r) {
+      if (!r.isConfirmed) return;
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (res && res.success) { Swal.fire({ icon: 'success', title: 'SPS dihapus', timer: 1500, showConfirmButton: false }); loadSpsMap(function () { try { filterAdminData(); } catch (e) {} }); }
+          else Swal.fire('Gagal', (res && res.message) || 'Gagal menghapus SPS', 'error');
+        })
+        .withFailureHandler(function (err) { Swal.fire('Error', err.message || 'Gagal menghapus SPS', 'error'); })
+        .deleteSps(instansi, currentPass);
+    });
+}
+function _pilihFileSps(instansi) {
+  var input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'application/pdf,.pdf';
+  input.onchange = function () {
+    var file = input.files && input.files[0];
+    if (!file) return;
+    if (!/\.pdf$/i.test(file.name) || (file.type && file.type !== 'application/pdf')) {
+      Swal.fire('Format salah', 'File harus PDF.', 'warning'); return;
+    }
+    if (file.size > 8 * 1024 * 1024) { Swal.fire('Terlalu besar', 'Ukuran maksimal 8 MB.', 'warning'); return; }
+    Swal.fire({
+      title: 'Konfirmasi upload SPS',
+      html: 'Instansi: <strong>' + esc(instansi) + '</strong><br>File: <strong>' + esc(file.name) + '</strong><br><span class="text-muted small">SPS lama (jika ada) akan diganti.</span>',
+      icon: 'question', showCancelButton: true, confirmButtonText: 'Upload', cancelButtonText: 'Batal', confirmButtonColor: '#6366f1'
+    }).then(function (r) {
+      if (!r.isConfirmed) return;
+      Swal.fire({ title: 'Mengupload SPS...', allowOutsideClick: false, didOpen: function () { Swal.showLoading(); } });
+      var reader = new FileReader();
+      reader.onload = function () {
+        var b64 = String(reader.result).split(',')[1] || '';
+        google.script.run
+          .withSuccessHandler(function (res) {
+            if (res && res.success) { Swal.fire({ icon: 'success', title: 'SPS tersimpan', text: res.message, timer: 1800, showConfirmButton: false }); loadSpsMap(function () { try { filterAdminData(); } catch (e) {} }); }
+            else Swal.fire('Gagal', (res && res.message) || 'Gagal upload SPS', 'error');
+          })
+          .withFailureHandler(function (err) { Swal.fire('Error', err.message || 'Gagal upload SPS', 'error'); })
+          .uploadSps(instansi, b64, file.name, currentPass);
+      };
+      reader.onerror = function () { Swal.fire('Error', 'Gagal membaca file.', 'error'); };
+      reader.readAsDataURL(file);
+    });
+  };
+  input.click();
+}
+function unduhSpsBgn() {
+  if (!_spsCtx) return;
+  Swal.fire({ title: 'Memuat SPS...', allowOutsideClick: false, didOpen: function () { Swal.showLoading(); } });
+  google.script.run
+    .withSuccessHandler(function (res) {
+      if (!res || !res.success) { Swal.fire('Gagal', (res && res.message) || 'SPS tidak tersedia', 'error'); return; }
+      Swal.close();
+      var bin = atob(res.base64);
+      var arr = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      var url = URL.createObjectURL(new Blob([arr], { type: 'application/pdf' }));
+      var a = document.createElement('a');
+      a.href = url; a.target = '_blank'; a.rel = 'noopener';
+      a.download = res.name || 'SPS_BGN.pdf';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+    })
+    .withFailureHandler(function (err) { Swal.fire('Error', err.message || 'Gagal memuat SPS', 'error'); })
+    .getSpsFile(_spsCtx.instansi, isAdmin ? currentPass : '', isAdmin ? '' : currentPicToken);
+}
 function downloadExcelDataMasuk() {
+  if (!allDataCache || !allDataCache.length) { Swal.fire('Info', 'Tidak ada data untuk diunduh.', 'info'); return; }
+  var instansi = (allDataCache[0].instansi || document.getElementById('instansi').value || '').trim();
+  var pic = (document.getElementById('pic').value || '').trim();
+  _spsCtx = { instansi: instansi, pic: pic };
+  google.script.run
+    .withSuccessHandler(function (sps) { _tampilDialogUnduhExcel(sps && sps.exists ? sps : null); })
+    .withFailureHandler(function () { _tampilDialogUnduhExcel(null); })
+    .getSpsInfo(instansi, isAdmin ? currentPass : '', isAdmin ? '' : currentPicToken);
+}
+function _tampilDialogUnduhExcel(sps) {
+  var spsHtml = sps
+    ? '<div style="margin-top:14px"><button type="button" onclick="unduhSpsBgn()" class="btn btn-sm fw-bold px-3" style="background:#dc2626;color:#fff;border:none;border-radius:10px"><i class="ph ph-file-pdf me-1"></i>Lihat dan Unduh SPS BGN</button><div class="small text-muted mt-1">' + esc(sps.name || '') + '</div></div>'
+    : '';
+  Swal.fire({
+    icon: 'question',
+    title: 'Unduh Excel',
+    html: 'Pilih data yang ingin diunduh' + spsHtml,
+    showDenyButton: true,
+    showCancelButton: true,
+    confirmButtonText: '<i class="ph ph-check-circle"></i> Data Lengkap',
+    confirmButtonColor: '#16a34a',
+    denyButtonText: '<i class="ph ph-files"></i> Semua Data',
+    denyButtonColor: '#6366f1',
+    cancelButtonText: 'Batal',
+    cancelButtonColor: '#64748b',
+    reverseButtons: true
+  }).then(function (r) {
+    if (r.isConfirmed) unduhExcelDataMasukDenganMode('lengkap');
+    else if (r.isDenied) unduhExcelDataMasukDenganMode('semua');
+  });
+}
+function _downloadExcelDataMasuk_LAMA() {
   if (!allDataCache || !allDataCache.length) { Swal.fire('Info', 'Tidak ada data untuk diunduh.', 'info'); return; }
   Swal.fire({
     icon: 'question',
@@ -7520,9 +7951,10 @@ function handleTemplateUpload(event) {
         title: '<i class="ph ph-warning"></i> Nama PIC/Kader Berbeda di Instansi Ini',
         html: `<div style="font-size:.92rem;line-height:1.6;text-align:left">${validCheck.msg}</div>` +
               `<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(99,102,241,0.08);border:1px solid rgba(99,102,241,0.2);font-size:.82rem;text-align:left">` +
-              `<i class="ph ph-info me-1" style="color:#6366f1"></i>Untuk menghindari duplikasi/ketidaksesuaian PIC dalam satu Instansi, gunakan PIC yang sudah terdaftar: <strong>${esc(regPic)}</strong>.</div>`,
+              `<i class="ph ph-info me-1" style="color:#6366f1"></i>Untuk menghindari duplikasi/ketidaksesuaian PIC dalam satu Instansi, ${isAdmin ? 'gunakan PIC yang sudah terdaftar: <strong>' + esc(regPic) + '</strong>.' : 'pastikan nama PIC sesuai dengan yang sudah terdaftar di instansi ini.'}</div>`,
         showDenyButton: true,
         showCancelButton: true,
+        showConfirmButton: isAdmin,
         confirmButtonText: `<i class="ph ph-check-circle me-1"></i>Gunakan PIC "${regPic}" & Upload`,
         denyButtonText: 'Tetap Gunakan PIC Baru',
         cancelButtonText: 'Batal',
@@ -8503,6 +8935,104 @@ function prosesNIK_Edit() {
   hitungUsiaEdit();
   _runNikDupCheck(nikStr, nik, s, rowIndex, '', instansi, 'NIK Terdeteksi');
 }
+
+/* =========================================================
+   TOMBOL SIMPAN HANYA AKTIF JIKA DATA SUDAH LENGKAP & TANPA ERROR
+   ========================================================= */
+function _vKesiap(id) {
+  var el = document.getElementById(id);
+  return el ? String(el.value || '').trim() : '';
+}
+function _adaErrorTerlihat(scopeSel) {
+  var els = document.querySelectorAll(scopeSel + ' .is-invalid');
+  for (var i = 0; i < els.length; i++) {
+    if (els[i].offsetParent !== null) return true;
+  }
+  return false;
+}
+// Alasan (teks) kenapa form input utama belum bisa disimpan; '' = siap
+function _alasanBelumSiapMain() {
+  if (!_vKesiap('instansi')) return 'Nama Instansi belum diisi';
+  if (!_vKesiap('pic')) return 'Nama PIC / Kader belum diisi';
+  if (!_vKesiap('noHp')) return 'No HP / WhatsApp belum diisi';
+  if (!_vKesiap('emailPelapor')) return 'Email belum diisi';
+  var ket = _vKesiap('ket');
+  if (!ket) return 'Kategori belum dipilih';
+  if (!_vKesiap('nama')) return 'Nama belum diisi';
+  var nikDigit = _vKesiap('nik').replace(/[^0-9]/g, '');
+  if (!nikDigit) return 'NIK / NISN / NIP belum diisi';
+  var idErr = validasiIdKategoriClient(nikDigit, ket);
+  if (idErr) return idErr;
+  if (!_vKesiap('tglLahir')) return 'Tanggal lahir belum diisi';
+  if (nikDigit.length === 16) {
+    var tglErr = tglSesuaiNikClient(_vKesiap('tglLahir'), nikDigit);
+    if (tglErr) return tglErr;
+  }
+  if (cekJkKategoriUI()) return 'Jenis kelamin tidak sesuai NIK';
+  var kelasErr = validateKelasKategoriClient(ket, _vKesiap('kelas'));
+  if (kelasErr) return kelasErr;
+
+  var k = ket.toUpperCase();
+  if (k === 'BALITA' || k === 'ATS' || k.indexOf('ATS') === 0) {
+    if (!_vKesiap('namaOrangTua')) return 'Nama Orang Tua belum diisi';
+    var nikOrtu = _vKesiap('nikOrtu').replace(/[^0-9]/g, '');
+    if (nikOrtu.length !== 16) return 'NIK Orang Tua wajib 16 digit';
+  }
+  if (k === 'BUMIL' && !_vKesiap('hpht')) return 'HPHT belum diisi';
+  if (k === 'BUSUI') {
+    if (!_vKesiap('namaAnak')) return 'Nama Anak belum diisi';
+    var nikAnak = _vKesiap('nikAnak').replace(/[^0-9]/g, '');
+    if (nikAnak.length !== 16) return 'NIK Anak wajib 16 digit';
+    if (!_vKesiap('tglLahirAnak')) return 'Tanggal Lahir Anak belum diisi';
+  }
+  if (_adaErrorTerlihat('#panelForm')) return 'Ada isian yang ditandai merah, perbaiki dulu';
+  return '';
+}
+// Alasan belum siap untuk form Edit
+function _alasanBelumSiapEdit() {
+  if (!_vKesiap('edit_nama')) return 'Nama belum diisi';
+  var ket = _vKesiap('edit_ket');
+  if (!ket) return 'Kategori belum dipilih';
+  var nikDigit = _vKesiap('edit_nik').replace(/[^0-9]/g, '');
+  if (!nikDigit) return 'NIK / NISN / NIP belum diisi';
+  var idErr = validasiIdKategoriClient(nikDigit, ket);
+  if (idErr) return idErr;
+  var kelasErr = validateKelasKategoriClient(ket, _vKesiap('edit_kelas'));
+  if (kelasErr) return kelasErr;
+  if (_adaErrorTerlihat('#modalEdit')) return 'Ada isian yang ditandai merah, perbaiki dulu';
+  return '';
+}
+function _pasangTombolSiap(btn, alasan, hintId) {
+  if (!btn) return;
+  var hint = document.getElementById(hintId);
+  if (!hint) {
+    hint = document.createElement('div');
+    hint.id = hintId;
+    hint.className = 'small text-center mb-2';
+    hint.style.cssText = 'color:#dc2626;font-weight:600;display:none';
+    btn.parentNode.insertBefore(hint, btn);
+  }
+  btn.style.display = alasan ? 'none' : '';
+  hint.style.display = alasan ? '' : 'none';
+  hint.innerHTML = alasan ? '<i class="ph ph-warning-circle me-1"></i>Simpan akan muncul setelah: ' + alasan : '';
+}
+var _kesiapTimer = null;
+function updateTombolSimpanKesiap() {
+  var mainBtn = document.getElementById('btnSimpanData');
+  if (mainBtn) _pasangTombolSiap(mainBtn, _alasanBelumSiapMain(), 'hintSimpanData');
+  var editBtn = document.getElementById('btnUpdateEdit');
+  if (editBtn) _pasangTombolSiap(editBtn, _alasanBelumSiapEdit(), 'hintUpdateEdit');
+}
+function _jadwalKesiap() {
+  clearTimeout(_kesiapTimer);
+  _kesiapTimer = setTimeout(updateTombolSimpanKesiap, 0);
+}
+document.addEventListener('input', _jadwalKesiap, true);
+document.addEventListener('change', _jadwalKesiap, true);
+document.addEventListener('DOMContentLoaded', _jadwalKesiap);
+document.addEventListener('shown.bs.modal', _jadwalKesiap);
+setTimeout(updateTombolSimpanKesiap, 0);
+
 function simpan() {
   const instansi = normInstPic(document.getElementById('instansi').value);
   const pic = normInstPic(document.getElementById('pic').value);
@@ -8527,9 +9057,10 @@ function simpan() {
         title: '<i class="ph ph-warning"></i> Nama PIC/Kader Berbeda di Instansi Ini',
         html: `<div style="font-size:.92rem;line-height:1.6;text-align:left">${validCheck.msg}</div>` +
               `<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(99,102,241,0.08);border:1px solid rgba(99,102,241,0.2);font-size:.82rem;text-align:left">` +
-              `<i class="ph ph-info me-1" style="color:#6366f1"></i>Untuk menghindari duplikasi/ketidaksesuaian PIC dalam satu Instansi, gunakan PIC yang sudah terdaftar: <strong>${esc(regPic)}</strong>.</div>`,
+              `<i class="ph ph-info me-1" style="color:#6366f1"></i>Untuk menghindari duplikasi/ketidaksesuaian PIC dalam satu Instansi, ${isAdmin ? 'gunakan PIC yang sudah terdaftar: <strong>' + esc(regPic) + '</strong>.' : 'pastikan nama PIC sesuai dengan yang sudah terdaftar di instansi ini.'}</div>`,
         showDenyButton: true,
         showCancelButton: true,
+        showConfirmButton: isAdmin,
         confirmButtonText: `<i class="ph ph-check-circle me-1"></i>Gunakan PIC "${regPic}" & Simpan`,
         denyButtonText: 'Tetap Gunakan PIC Baru',
         cancelButtonText: 'Batal',
@@ -8605,16 +9136,17 @@ function simpan() {
             const regPic = regPics[0];
             const picList = regPics.map(p => `<li><strong>${esc(p)}</strong></li>`).join('');
             setInstansiValidFeedback(true);
-            setPicValidFeedback('warning', `PIC terdaftar di instansi ini: ${regPics.join(', ')}`);
+            setPicValidFeedback('warning', (isAdmin ? 'PIC terdaftar di instansi ini: ' + regPics.join(', ') : 'PIC lain sudah terdaftar di instansi ini'));
             Swal.fire({
               icon: 'warning',
               title: '<i class="ph ph-warning"></i> Nama PIC/Kader Berbeda di Instansi Ini',
               html: `<div style="font-size:.92rem;line-height:1.6;text-align:left">` +
-                    `Instansi <strong>"${esc(instansi)}"</strong> sudah memiliki PIC/Kader terdaftar:<ul style="text-align:left;margin-top:6px;margin-bottom:8px">${picList}</ul>` +
+                    `Instansi <strong>"${esc(instansi)}"</strong> sudah memiliki PIC/Kader terdaftar.${isAdmin ? '<ul style="text-align:left;margin-top:6px;margin-bottom:8px">' + picList + '</ul>' : ''}` +
                     `Anda mengetikkan PIC <strong>"${esc(pic)}"</strong>. Nama PIC/Kader di satu Instansi sebaiknya konsisten dan tidak ganda/berbeda.</div>`,
               showDenyButton: true,
               showCancelButton: true,
-              confirmButtonText: `<i class="ph ph-check-circle me-1"></i>Gunakan PIC "${regPic}" & Simpan`,
+              showConfirmButton: isAdmin,
+        confirmButtonText: `<i class="ph ph-check-circle me-1"></i>Gunakan PIC "${regPic}" & Simpan`,
               denyButtonText: 'Tetap Gunakan PIC Baru',
               cancelButtonText: 'Batal',
               confirmButtonColor: '#16a34a',
@@ -9793,6 +10325,7 @@ function renderGroupCategoryDetails(data) {
 let _loadAdminDataInProgress = false;
 let _loadAdminDataPending = false;
 function loadAdminData() {
+  loadSpsMap(function () { try { filterAdminData(); } catch (e) {} });
   if (_loadAdminDataInProgress) {
     _loadAdminDataPending = true; // jadwalkan reload setelah proses saat ini selesai
     return;
@@ -10612,6 +11145,13 @@ function renderAdminGrid(data, sortBy) {
     var usiaChips = usiaOrder.filter(function(k){return usiaGroups[k];}).map(function(k){
       return '<span class="db-chip db-chip-usia"><i class="ph ph-cake"></i> ' + k + 'th: ' + usiaGroups[k] + '</span>';
     }).join('');
+    var _spsInfoKartu = _spsMap[String(group.instansi || '').replace(/\s+/g, ' ').trim().toUpperCase()];
+    var spsBlockKartu = _spsInfoKartu ? (
+      '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;margin-top:6px">' +
+        '<span class="db-chip" style="background:rgba(239,68,68,.1);color:#b91c1c;border-color:rgba(239,68,68,.35)"><i class="ph ph-file-pdf"></i> SPS BGN: ' + esc(_spsInfoKartu.name || '') + '</span>' +
+        '<button type="button" class="db-chip" data-inst="' + esc(group.instansi) + '" onclick="event.stopPropagation();lihatSpsAdmin(this.dataset.inst)" style="cursor:pointer;background:#fff;color:#b91c1c;border:1px solid rgba(239,68,68,.4)"><i class="ph ph-eye"></i> Lihat</button>' +
+        '<button type="button" class="db-chip" data-inst="' + esc(group.instansi) + '" onclick="event.stopPropagation();hapusSpsGroup(this.dataset.inst)" style="cursor:pointer;background:#fff;color:#dc2626;border:1px solid rgba(220,38,38,.45)"><i class="ph ph-trash"></i> Hapus</button>' +
+      '</div>') : '';
 
     var safeKey2 = key.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
     var instAvatar = esc((group.instansi||'?').trim().charAt(0).toUpperCase() || '?');
@@ -10632,6 +11172,7 @@ function renderAdminGrid(data, sortBy) {
             '</div>' +
           '</div>' +
           '<div class="db-group-actions">' +
+            '<button class="db-act-btn-new" style="background:rgba(239,68,68,.25)" onclick="uploadSpsGroup(\'' + safeKey2 + '\')" title="Upload SPS BGN (PDF)"><i class="ph ph-file-pdf"></i></button>' +
             '<button class="db-act-btn-new" style="background:rgba(255,255,255,.15)" onclick="cetakInvoiceByGroup(\'' + safeKey2 + '\')" title="Cetak Invoice (data lengkap Posyandu)"><i class="ph ph-printer"></i></button>' +
             '<button class="db-act-btn-new" style="background:rgba(16,185,129,.35)" onclick="downloadExcelByGroup(\'' + safeKey2 + '\')" title="Unduh Excel data lengkap Posyandu (format template)"><i class="ph ph-file-xls"></i></button>' +
             '<button class="db-act-btn-new" style="background:rgba(251,191,36,.3)" onclick="bulkRenameInstansiPic(\'' + safeKey2 + '\')" title="Ubah Nama Instansi/PIC"><i class="ph ph-pencil-simple"></i></button>' +
@@ -10658,7 +11199,7 @@ function renderAdminGrid(data, sortBy) {
             : 'background:rgba(16,185,129,.1);color:#047857;border-color:rgba(16,185,129,.35)';
           return '<span class="db-chip-new" style="' + chipStyle + '" title="Total: ' + e[1] + ' · Lengkap: ' + lkp + (incomplete ? ' · Belum lengkap: ' + incomplete : '') + ' (aturan Posyandu)"><i class="ph ph-tag"></i>' + esc(e[0]) + ': ' + e[1] + '/' + lkp + '</span>';
         }).join('') +
-        (usiaChips ? usiaChips : '') +
+        (spsBlockKartu ? spsBlockKartu : (usiaChips ? usiaChips : '')) +
       '</div>' +
 '<div class="db-data-list custom-scroll">' + rowsHtml + '</div>' +
       moreBtn +
@@ -10743,7 +11284,7 @@ function buildInvoiceHTML(instansi, pic, data) {
   const s1 = document.getElementById('periodeStart').value, e1 = document.getElementById('periodeEnd').value;
   const periodeText = s1&&e1 ? `${new Date(s1).toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'})} &ndash; ${new Date(e1).toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'})}` : new Date().toLocaleDateString('id-ID',{month:'long',year:'numeric'});
   const invNo = 'INV/' + (instansi||'SPPG').replace(/[^A-Za-z0-9]/g,'').substring(0,8).toUpperCase() + '/' + new Date().toISOString().slice(0,10).replace(/-/g,'');
-  const logoImg = SIG.logoBase64 ? '<img src="' + SIG.logoBase64 + '" style="width:52px;height:52px;border-radius:12px;object-fit:cover;margin-right:12px">' : '<div style="width:52px;height:52px;border-radius:12px;margin-right:12px;background:linear-gradient(135deg,#6366f1,#8b5cf6);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:20px;flex-shrink:0">' + esc((SIG.instansiName||'SP').trim().charAt(0)) + '</div>';
+  const logoImg = (_logoProcessed || SIG.logoBase64) ? '<img src="' + (_logoProcessed || SIG.logoBase64) + '" style="width:52px;height:52px;object-fit:contain;margin-right:12px">' : '<div style="width:52px;height:52px;border-radius:12px;margin-right:12px;background:linear-gradient(135deg,#6366f1,#8b5cf6);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:20px;flex-shrink:0">' + esc((SIG.instansiName||'SP').trim().charAt(0)) + '</div>';
   const contactLine = [SIG.instansiPhone ? ('&#9742; ' + esc(SIG.instansiPhone)) : '', SIG.instansiEmail ? ('&#9993; ' + esc(SIG.instansiEmail)) : ''].filter(Boolean).join('&nbsp;&nbsp;|&nbsp;&nbsp;');
 
   return `<div style="font-family:'Segoe UI',Arial,sans-serif;max-width:820px;margin:0 auto;color:#1e293b;background:#fff">
@@ -10758,79 +11299,8 @@ function buildInvoiceHTML(instansi, pic, data) {
           ${contactLine ? '<div style="font-size:11px;color:#94a3b8;margin-top:2px">' + contactLine + '</div>' : ''}
         </div>
       </div>
-      <div style="text-align:right">
-        <div style="display:inline-block;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;font-weight:800;font-size:12.5px;letter-spacing:1px;padding:7px 16px;border-radius:8px">INVOICE HONOR</div>
-        <div style="font-size:11px;color:#94a3b8;margin-top:8px;font-family:monospace">${esc(invNo)}</div>
-      </div>
     </div>
-
-    <div style="padding:20px 30px 0;display:grid;grid-template-columns:1fr 1fr;gap:14px">
-      <div style="background:#f8fafc;border:1px solid #eef2f7;border-radius:12px;padding:14px 16px">
-        <div style="font-size:10.5px;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;font-weight:700;margin-bottom:6px">Ditagihkan Kepada</div>
-        <div style="font-weight:700;font-size:14px;color:#1e293b">${esc(instansi)}</div>
-        <div style="font-size:12px;color:#64748b;margin-top:2px">PIC: ${esc(pic)}</div>
-      </div>
-      <div style="background:#f8fafc;border:1px solid #eef2f7;border-radius:12px;padding:14px 16px">
-        <div style="font-size:10.5px;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;font-weight:700;margin-bottom:6px">Detail Periode</div>
-        <div style="font-size:12.5px;color:#1e293b"><strong>Periode:</strong> ${periodeText} (${days} Hari)</div>
-        <div style="font-size:12px;color:#64748b;margin-top:2px">Tanggal Cetak: ${new Date().toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'})}</div>
-      </div>
-    </div>
-
-    <div style="padding:18px 30px 0">
-      <div style="font-size:10.5px;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;font-weight:700;margin-bottom:8px">Kategori Penerima</div>
-      <div>${catChips}</div>
-    </div>
-
-    <div style="padding:16px 30px 0">
-      <div style="border:1px solid #eef2f7;border-radius:12px;overflow:hidden">
-        <table style="width:100%;border-collapse:collapse;font-size:12.5px">
-          <thead>
-            <tr style="background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff">
-              <th style="padding:11px 14px;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.4px">Kategori</th>
-              <th style="padding:11px 14px;text-align:center;font-size:11px;text-transform:uppercase;letter-spacing:.4px">Jumlah</th>
-              <th style="padding:11px 14px;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.4px">Perhitungan</th>
-              <th style="padding:11px 14px;text-align:right;font-size:11px;text-transform:uppercase;letter-spacing:.4px">Subtotal</th>
-            </tr>
-          </thead>
-          <tbody>${catRows}
-            ${cPos>0?`<tr style="background:#f0fdf4"><td style="padding:11px 14px;font-weight:700;color:#047857"><i style="font-style:normal">&#9679;</i>&nbsp; Kelompok Posyandu</td><td style="padding:11px 14px;text-align:center;font-weight:700">${cPos}</td><td style="padding:11px 14px;color:#475569;font-size:11.5px">(${rp(rPos)} &times; ${days} hari) &times; ${cPos} jiwa</td><td style="padding:11px 14px;text-align:right;font-weight:800;color:#047857">${rp(hPos)}</td></tr>`:''}
-            ${cSek>0?`<tr style="background:#fefce8"><td style="padding:11px 14px;font-weight:700;color:#92400e"><i style="font-style:normal">&#9679;</i>&nbsp; Kelompok Sekolah/Ponpes</td><td style="padding:11px 14px;text-align:center;font-weight:700">${cSek}</td><td style="padding:11px 14px;color:#475569;font-size:11.5px">Tarif Tier (${cSek} jiwa) &times; ${days} hari</td><td style="padding:11px 14px;text-align:right;font-weight:800;color:#92400e">${rp(hSek)}</td></tr>`:''}
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <div style="padding:16px 30px 0;display:flex;justify-content:flex-end">
-      <div style="background:linear-gradient(135deg,#4f46e5,#7c3aed);border-radius:12px;padding:16px 26px;min-width:260px;text-align:right;box-shadow:0 8px 20px -8px rgba(79,70,229,.45)">
-        <div style="color:#e0e7ff;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px">Grand Total Honor</div>
-        <div style="color:#fff;font-size:24px;font-weight:800;margin-top:4px">${rp(total)}</div>
-      </div>
-    </div>
-
-    <div style="margin:18px 30px 0;padding:13px 16px;background:#fffbeb;border-radius:10px;border:1px dashed #f59e0b;font-size:12.5px;color:#78350f">
-      <strong>Terbilang:</strong> <em>${numToWords(total)} Rupiah</em>
-    </div>
-
-    <div style="display:flex;justify-content:space-between;margin:38px 30px 0;font-size:12px;gap:10px">
-      <div style="text-align:center;width:31%">
-        <div style="color:#64748b;margin-bottom:52px">Mengetahui,<br>Kepala SPPG</div>
-        <div style="border-top:1.5px solid #cbd5e1;padding-top:6px"><strong>${esc(SIG.kepalaName||'_________________')}</strong><br><span style="color:#94a3b8;font-size:11px">NIP. ${esc(SIG.kepalaNip||'_______________')}</span></div>
-      </div>
-      <div style="text-align:center;width:31%">
-        <div style="color:#64748b;margin-bottom:52px">Menyetujui,<br>Akuntan</div>
-        <div style="border-top:1.5px solid #cbd5e1;padding-top:6px"><strong>${esc(SIG.akuntanName||'_________________')}</strong><br><span style="color:#94a3b8;font-size:11px">NIP. ${esc(SIG.akuntanNip||'_______________')}</span></div>
-      </div>
-      <div style="text-align:center;width:31%">
-        <div style="color:#64748b;margin-bottom:52px">Penerima,<br>PIC Kader</div>
-        <div style="border-top:1.5px solid #cbd5e1;padding-top:6px"><strong>${esc(pic)}</strong><br><span style="color:#94a3b8;font-size:11px">&nbsp;</span></div>
-      </div>
-    </div>
-
-    <div style="margin-top:26px;padding:12px 30px;text-align:center;font-size:10.5px;color:#94a3b8;border-top:1px solid #e2e8f0">
-      Dokumen dicetak otomatis oleh Sistem Pendataan MBG &bull; ${new Date().toLocaleString('id-ID')}
-    </div>
-  </div>`;
+</div>`;
 }
 
 function getPeriodDays() {
