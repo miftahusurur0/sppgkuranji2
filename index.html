@@ -3766,7 +3766,7 @@ const notify = {
 
       <div class="modal-footer border-0 p-4 pt-0">
         <button type="button" class="btn btn-light btn-sm fw-bold px-3 rounded-pill me-auto" data-bs-dismiss="modal">BATAL</button>
-        <button class="btn btn-primary btn-sm fw-bold px-4 rounded-pill shadow-sm" onclick="simpanEdit()">
+        <button id="btnUpdateEdit" class="btn btn-primary btn-sm fw-bold px-4 rounded-pill shadow-sm" onclick="simpanEdit()">
           <i class="ph ph-floppy-disk me-1"></i> UPDATE DATA
         </button>
       </div>
@@ -4675,6 +4675,13 @@ function hideInstansiPicHint() {
  * Trigger validasi PIC terhadap cache instansi yang sudah ada.
  * Jika cache tidak punya data (instansi tidak dikenal), langsung tandai invalid.
  */
+var _muatDataPicTimer = null;
+function _jadwalMuatDataPic() {
+  clearTimeout(_muatDataPicTimer);
+  _muatDataPicTimer = setTimeout(function () {
+    try { if (typeof refreshData === 'function') refreshData(); } catch (e) {}
+  }, 300);
+}
 function _triggerPicValidation(instansi, pic) {
   if (!instansi || !pic) return;
   const instKey = normInstPic(instansi);
@@ -4694,6 +4701,7 @@ function _triggerPicValidation(instansi, pic) {
     if (matched) {
       _instansiPicValidState.picValid = true;
       setPicValidFeedback(true);
+      _jadwalMuatDataPic();
     } else {
       const regNames = cached.map(m => `<a href="javascript:void(0)" onclick="selectRegisteredPic('${esc(m.pic).replace(/'/g,"\\'")}')" class="fw-bold text-decoration-underline" style="color:#b45309">${esc(m.pic)}</a>`).join(', ');
       _instansiPicValidState.picValid = 'warning';
@@ -6633,6 +6641,14 @@ function toggleDetailPerKategori() {
     if(btnIcon && btnIcon.classList.contains('ph-eye-slash')) btnIcon.classList.replace('ph-eye-slash', 'ph-eye');
   }
 }
+var _picAksesWarnScope = '';
+// Cek cepat: pasangan instansi+PIC ada di cache data (sudah terdaftar)
+function _pasanganValidCache(instansi, pic) {
+  var c = _instansiPicCache[normInstPic(instansi)];
+  if (!c || !c.length) return false;
+  var p = normInstPic(pic);
+  return c.some(function (m) { return normInstPic(m.pic) === p; });
+}
 function ensurePicLogin(instansi, pic, callback) {
   if (isAdmin && currentPass) { callback(''); return; }
   const key = 'mbg_pic_auth_' + btoa(unescape(encodeURIComponent(String(instansi).trim().toUpperCase() + '|' + String(pic).trim().toUpperCase())));
@@ -6641,9 +6657,13 @@ function ensurePicLogin(instansi, pic, callback) {
   if (saved) { currentPicToken = saved; currentPicScope = scope; callback(saved); return; }
   google.script.run.withSuccessHandler(function(r) {
     if (!r || !r.success || !r.token) {
+      // Tampilkan sekali per pasangan; muncul lagi hanya jika instansi/PIC diganti
+      if (_picAksesWarnScope === scope) return;
+      _picAksesWarnScope = scope;
       Swal.fire('Akses PIC diperlukan', (r && r.message) || 'Instansi atau PIC tidak ditemukan.', 'warning');
       return;
     }
+    _picAksesWarnScope = '';
     currentPicToken = r.token; currentPicScope = scope;
     sessionStorage.setItem('mbg_pic_token', r.token);
     sessionStorage.setItem('mbg_pic_scope', scope);
@@ -6660,6 +6680,11 @@ function refreshData() {
   const el = document.getElementById('dataListContainer');
   if(!instansi || !pic) {
     el.innerHTML = `<div class="text-center py-4 text-warning"><i class="ph ph-warning-circle fs-2 d-block mb-2"></i><span class="fw-bold">Isi Identitas (Instansi & PIC) terlebih dahulu</span></div>`;
+    document.getElementById('todayCount').textContent = '0';
+    return;
+  }
+  if (!isAdmin && !_pasanganValidCache(instansi, pic)) {
+    el.innerHTML = `<div class="text-center py-4 text-muted"><i class="ph ph-info fs-2 d-block mb-2"></i><span class="fw-bold">Pilih Instansi & PIC yang terdaftar untuk melihat data</span></div>`;
     document.getElementById('todayCount').textContent = '0';
     return;
   }
@@ -8503,6 +8528,104 @@ function prosesNIK_Edit() {
   hitungUsiaEdit();
   _runNikDupCheck(nikStr, nik, s, rowIndex, '', instansi, 'NIK Terdeteksi');
 }
+
+/* =========================================================
+   TOMBOL SIMPAN HANYA AKTIF JIKA DATA SUDAH LENGKAP & TANPA ERROR
+   ========================================================= */
+function _vKesiap(id) {
+  var el = document.getElementById(id);
+  return el ? String(el.value || '').trim() : '';
+}
+function _adaErrorTerlihat(scopeSel) {
+  var els = document.querySelectorAll(scopeSel + ' .is-invalid');
+  for (var i = 0; i < els.length; i++) {
+    if (els[i].offsetParent !== null) return true;
+  }
+  return false;
+}
+// Alasan (teks) kenapa form input utama belum bisa disimpan; '' = siap
+function _alasanBelumSiapMain() {
+  if (!_vKesiap('instansi')) return 'Nama Instansi belum diisi';
+  if (!_vKesiap('pic')) return 'Nama PIC / Kader belum diisi';
+  if (!_vKesiap('noHp')) return 'No HP / WhatsApp belum diisi';
+  if (!_vKesiap('emailPelapor')) return 'Email belum diisi';
+  var ket = _vKesiap('ket');
+  if (!ket) return 'Kategori belum dipilih';
+  if (!_vKesiap('nama')) return 'Nama belum diisi';
+  var nikDigit = _vKesiap('nik').replace(/[^0-9]/g, '');
+  if (!nikDigit) return 'NIK / NISN / NIP belum diisi';
+  var idErr = validasiIdKategoriClient(nikDigit, ket);
+  if (idErr) return idErr;
+  if (!_vKesiap('tglLahir')) return 'Tanggal lahir belum diisi';
+  if (nikDigit.length === 16) {
+    var tglErr = tglSesuaiNikClient(_vKesiap('tglLahir'), nikDigit);
+    if (tglErr) return tglErr;
+  }
+  if (cekJkKategoriUI()) return 'Jenis kelamin tidak sesuai NIK';
+  var kelasErr = validateKelasKategoriClient(ket, _vKesiap('kelas'));
+  if (kelasErr) return kelasErr;
+
+  var k = ket.toUpperCase();
+  if (k === 'BALITA' || k === 'ATS' || k.indexOf('ATS') === 0) {
+    if (!_vKesiap('namaOrangTua')) return 'Nama Orang Tua belum diisi';
+    var nikOrtu = _vKesiap('nikOrtu').replace(/[^0-9]/g, '');
+    if (nikOrtu.length !== 16) return 'NIK Orang Tua wajib 16 digit';
+  }
+  if (k === 'BUMIL' && !_vKesiap('hpht')) return 'HPHT belum diisi';
+  if (k === 'BUSUI') {
+    if (!_vKesiap('namaAnak')) return 'Nama Anak belum diisi';
+    var nikAnak = _vKesiap('nikAnak').replace(/[^0-9]/g, '');
+    if (nikAnak.length !== 16) return 'NIK Anak wajib 16 digit';
+    if (!_vKesiap('tglLahirAnak')) return 'Tanggal Lahir Anak belum diisi';
+  }
+  if (_adaErrorTerlihat('#panelForm')) return 'Ada isian yang ditandai merah, perbaiki dulu';
+  return '';
+}
+// Alasan belum siap untuk form Edit
+function _alasanBelumSiapEdit() {
+  if (!_vKesiap('edit_nama')) return 'Nama belum diisi';
+  var ket = _vKesiap('edit_ket');
+  if (!ket) return 'Kategori belum dipilih';
+  var nikDigit = _vKesiap('edit_nik').replace(/[^0-9]/g, '');
+  if (!nikDigit) return 'NIK / NISN / NIP belum diisi';
+  var idErr = validasiIdKategoriClient(nikDigit, ket);
+  if (idErr) return idErr;
+  var kelasErr = validateKelasKategoriClient(ket, _vKesiap('edit_kelas'));
+  if (kelasErr) return kelasErr;
+  if (_adaErrorTerlihat('#modalEdit')) return 'Ada isian yang ditandai merah, perbaiki dulu';
+  return '';
+}
+function _pasangTombolSiap(btn, alasan, hintId) {
+  if (!btn) return;
+  var hint = document.getElementById(hintId);
+  if (!hint) {
+    hint = document.createElement('div');
+    hint.id = hintId;
+    hint.className = 'small text-center mb-2';
+    hint.style.cssText = 'color:#dc2626;font-weight:600;display:none';
+    btn.parentNode.insertBefore(hint, btn);
+  }
+  btn.style.display = alasan ? 'none' : '';
+  hint.style.display = alasan ? '' : 'none';
+  hint.innerHTML = alasan ? '<i class="ph ph-warning-circle me-1"></i>Simpan akan muncul setelah: ' + alasan : '';
+}
+var _kesiapTimer = null;
+function updateTombolSimpanKesiap() {
+  var mainBtn = document.getElementById('btnSimpanData');
+  if (mainBtn) _pasangTombolSiap(mainBtn, _alasanBelumSiapMain(), 'hintSimpanData');
+  var editBtn = document.getElementById('btnUpdateEdit');
+  if (editBtn) _pasangTombolSiap(editBtn, _alasanBelumSiapEdit(), 'hintUpdateEdit');
+}
+function _jadwalKesiap() {
+  clearTimeout(_kesiapTimer);
+  _kesiapTimer = setTimeout(updateTombolSimpanKesiap, 0);
+}
+document.addEventListener('input', _jadwalKesiap, true);
+document.addEventListener('change', _jadwalKesiap, true);
+document.addEventListener('DOMContentLoaded', _jadwalKesiap);
+document.addEventListener('shown.bs.modal', _jadwalKesiap);
+setTimeout(updateTombolSimpanKesiap, 0);
+
 function simpan() {
   const instansi = normInstPic(document.getElementById('instansi').value);
   const pic = normInstPic(document.getElementById('pic').value);
