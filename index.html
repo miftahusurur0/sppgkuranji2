@@ -183,7 +183,7 @@
     // 1) GANTI URL INI dengan URL Web App hasil Deploy Apps Script kamu
     //    (Deploy > New deployment > Web app > Execute as: Me > Who has access: Anyone > /exec)
     //    Hanya dipakai saat file ini berjalan di LUAR Apps Script (Blogger/Netlify).
-    window.APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyarDfLXeyodqQPe6oLy-nSgc3htLoSMwLQADXvaTL_6MsDf3NzlPrTkJT4UitVdkmb/exec';
+    window.APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzza-ecAQGAfB753fXZLe0jQsoIeWoX6IVzOwkTmLbGIcjwW2-nFcS9zwnWNp8V5k1i/exec';
 
     // 2) Peta nama fungsi server -> urutan nama parameter,
     //    HARUS SAMA PERSIS dengan switch(action) di Code.gs (doPost)
@@ -1974,6 +1974,13 @@ const notify = {
 <div class="app-wrap" id="appWrap">
 
   <!-- ADMIN SIDEBAR (Desktop only) -->
+  <style>
+  .adm-page-head{margin:4px 0 16px}
+  .adm-crumb{font-size:.7rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+  .adm-crumb i{font-size:.75rem;opacity:.6}
+  .adm-page-head h5{font-weight:800;font-size:1.15rem;margin:4px 0 2px;color:var(--text)}
+  .adm-page-head p{font-size:.8rem;color:var(--muted);margin:0}
+</style>
   <aside class="admin-sidebar" id="adminSidebar">
     <div class="sidebar-header">
       <img id="sidebarLogo" class="sidebar-logo" src="" alt="Logo">
@@ -1983,13 +1990,14 @@ const notify = {
       </div>
     </div>
     <nav class="sidebar-nav">
-      <div class="sidebar-section-label">Menu Utama</div>
-      <button class="anb active" id="anSettings" onclick="switchAdminTab('settings')"><span class="anb-icon"><i class="ph ph-gear-six"></i></span><span>Pengaturan</span></button>
-      <button class="anb" id="anKategori" onclick="switchAdminTab('kategori')"><span class="anb-icon"><i class="ph ph-tag"></i></span><span>Kategori</span></button>
-      <div class="sidebar-section-label">Data &amp; Laporan</div>
-      <button class="anb" id="anRekap" onclick="switchAdminTab('rekap')"><span class="anb-icon"><i class="ph ph-table"></i></span><span>Rekap Data</span></button>
+      <div class="sidebar-section-label">Data Penerima</div>
       <button class="anb" id="anData" onclick="switchAdminTab('data')"><span class="anb-icon"><i class="ph ph-database"></i></span><span>Database</span></button>
+      <button class="anb" id="anRekap" onclick="switchAdminTab('rekap')"><span class="anb-icon"><i class="ph ph-table"></i></span><span>Rekap &amp; Laporan</span></button>
+      <div class="sidebar-section-label">Aktivitas</div>
       <button class="anb" id="anRiwayat" onclick="switchAdminTab('riwayat')"><span class="anb-icon"><i class="ph ph-clock-clockwise"></i></span><span>Riwayat</span></button>
+      <div class="sidebar-section-label">Pengaturan</div>
+      <button class="anb active" id="anSettings" onclick="switchAdminTab('settings')"><span class="anb-icon"><i class="ph ph-gear-six"></i></span><span>Sistem &amp; Instansi</span></button>
+      <button class="anb" id="anKategori" onclick="switchAdminTab('kategori')"><span class="anb-icon"><i class="ph ph-tag"></i></span><span>Kategori &amp; Usia</span></button>
     </nav>
     <div class="sidebar-footer">
       <button class="sidebar-toggle" id="btnSidebarMinimalis" onclick="toggleSidebarMode('minimalis')"><i class="ph ph-sidebar-simple"></i><span>Mode Minimalis</span></button>
@@ -2312,6 +2320,18 @@ const notify = {
               <span class="mbg-form-head-note"><i class="ph ph-asterisk"></i>Wajib diisi</span>
             </div>
 
+            <div class="d-flex align-items-center gap-2 flex-wrap mb-3" style="padding:0 2px">
+              <span id="draftIndicator" style="display:none;align-items:center;gap:5px;font-size:.72rem;font-weight:700;color:#059669;background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.25);padding:4px 10px;border-radius:20px">
+                <i class="ph ph-cloud-arrow-down"></i> Draft tersimpan di perangkat ini
+              </span>
+              <button type="button" id="btnSaveDraft" class="btn btn-sm btn-outline-secondary" style="font-size:.72rem;font-weight:700;border-radius:10px;padding:4px 12px">
+                <i class="ph ph-floppy-disk me-1"></i>Simpan Draft
+              </button>
+              <button type="button" id="btnClearDraft" class="btn btn-sm btn-outline-danger" style="font-size:.72rem;font-weight:700;border-radius:10px;padding:4px 12px">
+                <i class="ph ph-trash me-1"></i>Hapus Draft
+              </button>
+            </div>
+
             <!-- KELOMPOK 1: IDENTITAS & KATEGORI PENERIMA -->
             <div class="form-group-section">
               <div class="form-group-section-head">
@@ -2507,6 +2527,11 @@ const notify = {
 
       <!-- TAB: Settings -->
       <div id="admSettings">
+        <div class="adm-page-head">
+          <div class="adm-crumb">Pengaturan <i class="ph ph-caret-right"></i> Sistem &amp; Instansi</div>
+          <h5>Sistem &amp; Instansi</h5>
+          <p>Status sistem, broadcast, identitas SPPG, akun admin, dan utilitas database.</p>
+        </div>
         <!-- PK PB Stats -->
         <div class="mb-4">
           <div class="section-title"><i class="ph ph-chart-pie-slice"></i>Ringkasan Kategori Penerima (Porsi Kecil & Besar)</div>
@@ -2769,6 +2794,11 @@ const notify = {
 
       <!-- TAB: Kategori -->
       <div id="admKategori" class="d-none">
+        <div class="adm-page-head">
+          <div class="adm-crumb">Pengaturan <i class="ph ph-caret-right"></i> Kategori &amp; Usia</div>
+          <h5>Kategori &amp; Usia</h5>
+          <p>Kategori menu input data dan aturan usia untuk setiap kategori.</p>
+        </div>
         <div class="admin-info-tip"><i class="ph ph-tag"></i> Kelola daftar kategori untuk form Input Data dan atur batasan usia (min/max) untuk setiap kategori yang memiliki aturan usia.</div>
 
         <!-- Kelola Kategori -->
@@ -3062,9 +3092,61 @@ const notify = {
 
       <!-- TAB: Rekap Data -->
       <div id="admRekap" class="d-none">
+        <div class="adm-page-head">
+          <div class="adm-crumb">Data Penerima <i class="ph ph-caret-right"></i> Rekap &amp; Laporan</div>
+          <h5>Rekap &amp; Laporan</h5>
+          <p>Kalender perubahan, filter, rekap silang per instansi, tabel data lengkap, dan cetak laporan.</p>
+        </div>
         <div class="admin-info-tip"><i class="ph ph-table"></i> Rekap data menyediakan tabel lengkap dengan fitur filter, pencarian, dan cetak laporan PDF.</div>
         <!-- Summary Stats Cards -->
         <div class="row g-3 mb-4" id="rekapStatsRow"></div>
+
+        <!-- Kalender Perubahan Data -->
+        <style>
+          .dcal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+          .dcal-dow{font-size:.7rem;text-align:center;color:var(--muted);font-weight:600;padding:2px 0}
+          .dcal-day{position:relative;border:1px solid transparent;background:var(--input);color:inherit;border-radius:8px;padding:7px 0 9px;font-size:.8rem;cursor:pointer}
+          .dcal-day:hover{border-color:var(--primary)}
+          .dcal-day.has-change{font-weight:700;border-color:#f59e0b}
+          .dcal-day .dcal-dot{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);width:5px;height:5px;border-radius:50%;background:#f59e0b}
+          .dcal-day.is-today{outline:1px dashed var(--primary);outline-offset:-2px}
+          .dcal-day.is-selected{background:var(--primary);color:#fff}
+          .dcal-day.is-selected .dcal-dot{background:#fff}
+          .dcal-day.is-empty{visibility:hidden}
+        </style>
+        <div class="modern-card p-4 mb-4" id="dayCalCard">
+          <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+            <div class="d-flex align-items-center gap-2">
+              <div class="icon-box-modern" style="width:38px;height:38px;"><i class="ph ph-calendar-dots"></i></div>
+              <div>
+                <h6 class="fw-bold mb-0" style="font-size:.95rem">Kalender Perubahan Data</h6>
+                <small class="text-muted">Tanggal bertanda titik oranye = ada data ditambah, diubah, atau dihapus. Pilih tanggal untuk menyaring Rekap Silang dan Tabel Data Lengkap.</small>
+              </div>
+            </div>
+            <div class="d-flex gap-2 align-items-center flex-wrap">
+              <div class="form-check mb-0">
+                <input class="form-check-input" type="checkbox" id="dayOnlyToggle" onchange="applyDaySelection()">
+                <label class="form-check-label small" for="dayOnlyToggle">Hanya data tanggal ini</label>
+              </div>
+              <button class="btn btn-sm btn-outline-secondary modern-btn" onclick="clearDaySelection()">
+                <i class="ph ph-arrow-counter-clockwise me-1"></i>Semua Tanggal
+              </button>
+            </div>
+          </div>
+          <div class="row g-3">
+            <div class="col-lg-5 col-12">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <button class="btn btn-sm btn-outline-secondary" onclick="dayCalShift(-1)"><i class="ph ph-caret-left"></i></button>
+                <strong id="dayCalTitle" style="font-size:.9rem"></strong>
+                <button class="btn btn-sm btn-outline-secondary" onclick="dayCalShift(1)"><i class="ph ph-caret-right"></i></button>
+              </div>
+              <div id="dayCalGrid"></div>
+            </div>
+            <div class="col-lg-7 col-12">
+              <div id="dayCalInfo" class="p-3 rounded" style="background:var(--input);font-size:.85rem"></div>
+            </div>
+          </div>
+        </div>
 
         <!-- Filter Panel -->
         <div class="modern-card p-4 mb-4">
@@ -3349,6 +3431,11 @@ const notify = {
 
       <!-- TAB: Riwayat -->
       <div id="admRiwayat" class="d-none">
+        <div class="adm-page-head">
+          <div class="adm-crumb">Aktivitas <i class="ph ph-caret-right"></i> Riwayat</div>
+          <h5>Riwayat Aktivitas</h5>
+          <p>Penambahan, perubahan, dan penghapusan data, lengkap dengan tanggal dan instansi.</p>
+        </div>
         <div class="admin-info-tip"><i class="ph ph-clock-clockwise"></i> Riwayat mencatat seluruh aktivitas penambahan, pengubahan, dan penghapusan data secara real-time.</div>
         <div class="modern-card p-4 mb-4">
           <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
@@ -3375,6 +3462,11 @@ const notify = {
 
       <!-- TAB: Data -->
       <div id="admData" class="d-none">
+        <div class="adm-page-head">
+          <div class="adm-crumb">Data Penerima <i class="ph ph-caret-right"></i> Database</div>
+          <h5>Database Penerima</h5>
+          <p>Seluruh data penerima beserta statistik dan grafik per kelompok.</p>
+        </div>
         <div class="admin-info-tip"><i class="ph ph-database"></i> Database menampilkan seluruh data penerima yang tercatat. Gunakan filter untuk mencari data spesifik.</div>
         <!-- Global stats -->
         <div class="row g-3 mb-4" id="adminStatsContent"></div>
@@ -3641,11 +3733,11 @@ const notify = {
 
   <!-- MOBILE BOTTOM BAR -->
   <div class="mobile-bottom-bar" id="mobileBottomBar">
-    <button class="mbb-item active" id="mbSettings" onclick="switchAdminTab('settings')"><i class="ph ph-gear-six"></i><span>Setting</span></button>
-    <button class="mbb-item" id="mbKategori" onclick="switchAdminTab('kategori')"><i class="ph ph-tag"></i><span>Kategori</span></button>
+    <button class="mbb-item" id="mbData" onclick="switchAdminTab('data')"><i class="ph ph-database"></i><span>Database</span></button>
     <button class="mbb-item" id="mbRekap" onclick="switchAdminTab('rekap')"><i class="ph ph-table"></i><span>Rekap</span></button>
-    <button class="mbb-item" id="mbData" onclick="switchAdminTab('data')"><i class="ph ph-database"></i><span>Data</span></button>
     <button class="mbb-item" id="mbRiwayat" onclick="switchAdminTab('riwayat')"><i class="ph ph-clock-clockwise"></i><span>Riwayat</span></button>
+    <button class="mbb-item active" id="mbSettings" onclick="switchAdminTab('settings')"><i class="ph ph-gear-six"></i><span>Sistem</span></button>
+    <button class="mbb-item" id="mbKategori" onclick="switchAdminTab('kategori')"><i class="ph ph-tag"></i><span>Kategori</span></button>
   </div>
 
   </div><!-- end main-area -->
@@ -6058,15 +6150,16 @@ function toggleSidebarMode(mode) {
   }
 }
 // Welcome banner stats
-function updateWelcomeStats() {
-  if (!allAdminData || !allAdminData.length) return;
-  var total = allAdminData.length;
+function updateWelcomeStats(src) {
+  var dataW = src || allAdminData;
+  if (!dataW || !dataW.length) return;
+  var total = dataW.length;
   var instansiSet = new Set();
   var picSet = new Set();
   var todayCount = 0;
   var today = new Date();
   today.setHours(0,0,0,0);
-  allAdminData.forEach(function(d) {
+  dataW.forEach(function(d) {
     if (d.instansi) instansiSet.add(d.instansi);
     if (d.pic) picSet.add(d.pic);
     if (d.timestamp) {
@@ -8518,6 +8611,14 @@ function isKategoriAktif(kategoriValue, selectId) {
 
 // Mengembalikan null jika valid, atau pesan error string jika usia tidak sesuai aturan kategori.
 const NIK_ORTU_HARI_PER_BULAN = [31,29,31,30,31,30,31,31,30,31,30,31];
+// Kode provinsi Indonesia yang valid (2 digit pertama NIK)
+const NIK_KODE_PROVINSI = {
+  '11':1,'12':1,'13':1,'14':1,'15':1,'16':1,'17':1,'18':1,'19':1,
+  '21':1,'31':1,'32':1,'33':1,'34':1,'35':1,'36':1,
+  '51':1,'52':1,'53':1,'61':1,'62':1,'63':1,'64':1,'65':1,
+  '71':1,'72':1,'73':1,'74':1,'75':1,'76':1,
+  '81':1,'82':1,'91':1,'92':1,'94':1,'95':1,'96':1
+};
 function nikOrtuBerulang(s) { return /^(\d)\1+$/.test(s); }
 function nikOrtuBerurutan(s) {
   let naik = true, turun = true;
@@ -8528,7 +8629,15 @@ function nikOrtuBerurutan(s) {
   }
   return naik || turun;
 }
-// Mengembalikan pesan error, atau '' jika NIK Orang Tua valid.
+function isBadRepeatedPattern(s) {
+  s = String(s || '');
+  if (!s) return false;
+  if (nikOrtuBerulang(s)) return true;
+  if (s.length >= 6 && nikOrtuBerurutan(s)) return true;
+  if (/^(\d)\1{3,}/.test(s) && new Set(s).size <= 2) return true;
+  return false;
+}
+// Validasi struktur NIK 16 digit ketat (mirror backend + kode provinsi + tahun masuk akal)
 function validateNikOrtuClient(nikRaw, nikPembandingRaw, label, labelPembanding) {
   label = label || 'Orang Tua / Wali';
   labelPembanding = labelPembanding || 'anak';
@@ -8537,19 +8646,61 @@ function validateNikOrtuClient(nikRaw, nikPembandingRaw, label, labelPembanding)
   if (!nik) return 'NIK ' + label + ' wajib diisi.';
   if (nik.length !== 16) return 'NIK ' + label + ' harus 16 digit.';
   if (pembanding && nik === pembanding) return 'NIK ' + label + ' tidak boleh sama dengan NIK ' + labelPembanding + '.';
-  if (nikOrtuBerulang(nik) || nikOrtuBerurutan(nik))
-    return 'NIK ' + label + ' tidak valid: semua angka sama atau deret berurutan (contoh 0000000000000000, 1234567890123456).';
+  if (nikOrtuBerulang(nik) || nikOrtuBerurutan(nik) || isBadRepeatedPattern(nik))
+    return 'NIK ' + label + ' tidak valid: semua angka sama, deret berurutan, atau pola palsu.';
+  const kodeProv = nik.substring(0, 2);
+  if (!NIK_KODE_PROVINSI[kodeProv])
+    return 'Kode provinsi NIK ' + label + ' (' + kodeProv + ') tidak dikenal. Periksa kembali NIK.';
   const wilayah = nik.substring(0, 6), tgl = nik.substring(6, 12), urut = nik.substring(12, 16);
   if (nikOrtuBerulang(wilayah) || wilayah.substring(0, 2) === '00' || wilayah.substring(2, 4) === '00' || wilayah.substring(4, 6) === '00')
     return 'Kode wilayah NIK ' + label + ' (digit 1-6) tidak valid: ' + wilayah + '.';
   let hari = parseInt(tgl.substring(0, 2), 10);
   const bulan = parseInt(tgl.substring(2, 4), 10);
-  if (hari > 40) hari -= 40; // perempuan: tanggal ditambah 40
+  if (hari > 40) hari -= 40;
   if (nikOrtuBerulang(tgl) || bulan < 1 || bulan > 12 || hari < 1 || hari > NIK_ORTU_HARI_PER_BULAN[bulan - 1])
-    return 'Tanggal lahir NIK ' + label + ' (digit 7-12) tidak valid: ' + tgl + '. Pastikan bulan 01-12 dan tanggal 01-31 (perempuan +40).';
+    return 'Tanggal lahir NIK ' + label + ' (digit 7-12) tidak valid: ' + tgl + '.';
+  const yy = parseInt(tgl.substring(4, 6), 10);
+  const tahunLahir = yy > 30 ? 1900 + yy : 2000 + yy;
+  const tahunSekarang = new Date().getFullYear();
+  if (tahunLahir < 1900 || tahunLahir > tahunSekarang)
+    return 'Tahun lahir NIK ' + label + ' tidak masuk akal (' + tahunLahir + ').';
   if (nikOrtuBerulang(urut) || urut === '0000')
     return 'Nomor urut NIK ' + label + ' (digit 13-16) tidak valid: ' + urut + '.';
   return '';
+}
+// Validasi format ID (NIK/NISN/NIP) client — mirror backend validasiFormatId
+function validasiFormatIdClient(nikRaw, kategori) {
+  const raw = String(nikRaw == null ? '' : nikRaw).trim();
+  if (!raw) return '';
+  if (!/^[0-9]+$/.test(raw)) return 'NIK / NISN / NIP hanya boleh berisi angka (0-9).';
+  const nikStr = raw;
+  const kat = String(kategori || '').trim();
+  if (isKategoriPosyanduClient(kat) && nikStr.length !== 16)
+    return 'Kategori Posyandu hanya menggunakan NIK 16 digit (NISN / NIP tidak berlaku).';
+  if (isSchoolCat(kat) && nikStr.length === 18)
+    return 'Kategori Sekolah/Ponpes menggunakan NIK (16) atau NISN (10). NIP tidak berlaku.';
+  if (_isSdmKategori(kat) && nikStr.length === 10)
+    return 'Kategori Guru/SDM menggunakan NIK (16) atau NIP (18). NISN tidak berlaku.';
+  if (nikStr.length === 10) {
+    if (isBadRepeatedPattern(nikStr)) return 'Format NISN tidak valid (pola angka berulang/palsu).';
+    return '';
+  }
+  if (nikStr.length === 16) {
+    return validateNikOrtuClient(nikStr, '', 'Utama', '') || '';
+  }
+  if (nikStr.length === 18) {
+    if (isBadRepeatedPattern(nikStr)) return 'Format NIP tidak valid (pola angka berulang/palsu).';
+    const y = parseInt(nikStr.substring(0, 4), 10);
+    const m = parseInt(nikStr.substring(4, 6), 10);
+    const d = parseInt(nikStr.substring(6, 8), 10);
+    const g = nikStr.substring(14, 15);
+    const tahunSekarang = new Date().getFullYear();
+    if (y < 1945 || y > tahunSekarang) return 'Tahun lahir pada NIP tidak masuk akal (' + y + ').';
+    if (m < 1 || m > 12 || d < 1 || d > 31) return 'Tanggal lahir pada NIP tidak valid.';
+    if (g !== '1' && g !== '2') return 'Kode jenis kelamin pada NIP tidak valid (harus 1 atau 2).';
+    return '';
+  }
+  return 'ID harus 16 digit (NIK), 10 digit (NISN), atau 18 digit (NIP).';
 }
 // Jenis kelamin dari NIK (digit 7-8): 01-31 = Laki-laki, 41-71 = Perempuan
 function jkDariNikClient(nikRaw) {
@@ -8859,8 +9010,18 @@ function prosesNIK() {
   nik.classList.remove('is-invalid');
   if (!n) return;
   const nikStr = n.replace(/[^0-9]/g, '');
-  const idErr = validasiIdKategoriClient(nikStr, document.getElementById('ket').value);
+  const ketVal = (document.getElementById('ket') || {}).value || '';
+  const idErr = validasiIdKategoriClient(nikStr, ketVal);
   if (idErr) { s.innerHTML = `<small class="text-danger" data-idkat="1"><i class="ph ph-warning"></i> ${idErr}</small>`; nik.classList.add('is-invalid'); return; }
+  // Validasi struktur ketat (NIK palsu / tidak masuk akal ditolak di client)
+  const fmtErr = validasiFormatIdClient(nikStr, ketVal);
+  if (fmtErr) {
+    s.innerHTML = `<small class="text-danger"><i class="ph ph-warning"></i> ${fmtErr}</small>`;
+    nik.classList.add('is-invalid');
+    nik.style.animation = 'shakeX 0.5s ease';
+    setTimeout(() => { nik.style.animation = ''; }, 500);
+    return;
+  }
   if (nikStr.length === 18) {
     const year = nikStr.substring(0,4), month = nikStr.substring(4,6), day = nikStr.substring(6,8), genderDigit = nikStr.substring(14,15);
     const dateStr = `${year}-${month}-${day}`;
@@ -8904,8 +9065,17 @@ function prosesNIK_Edit() {
   s.innerHTML = ''; nik.classList.remove('is-invalid');
   if (!n) return;
   const nikStr = n.replace(/[^0-9]/g, '');
-  const idErrE = validasiIdKategoriClient(nikStr, (document.getElementById('edit_ket') || {}).value);
+  const ketValE = (document.getElementById('edit_ket') || {}).value || '';
+  const idErrE = validasiIdKategoriClient(nikStr, ketValE);
   if (idErrE) { s.innerHTML = `<small class="text-danger" data-idkat="1"><i class="ph ph-warning"></i> ${idErrE}</small>`; nik.classList.add('is-invalid'); return; }
+  const fmtErrE = validasiFormatIdClient(nikStr, ketValE);
+  if (fmtErrE) {
+    s.innerHTML = `<small class="text-danger"><i class="ph ph-warning"></i> ${fmtErrE}</small>`;
+    nik.classList.add('is-invalid');
+    nik.style.animation = 'shakeX 0.5s ease';
+    setTimeout(() => { nik.style.animation = ''; }, 500);
+    return;
+  }
   if (nikStr.length === 18) {
     const year = nikStr.substring(0,4), month = nikStr.substring(4,6), day = nikStr.substring(6,8), genderDigit = nikStr.substring(14,15);
     document.getElementById('edit_tglLahir').value = `${year}-${month}-${day}`;
@@ -9317,8 +9487,9 @@ function _proceedSimpan(instansi, pic, noHp, email, btn) {
       });
       const Toast = Swal.mixin({ toast: true, position: 'top-end', showConfirmButton: false, timer: 3000, timerProgressBar: true });
       Toast.fire({ icon: 'success', title: data.nama + ' berhasil ditambahkan' });
-      // Reset form
+      // Reset form + hapus draft setelah sukses
       document.getElementById('nik').value = ''; document.getElementById('nikOrtu').value = ''; ['hpht','namaAnak','nikAnak','tglLahirAnak'].forEach(function (id) { var el = document.getElementById(id); if (el) el.value = ''; }); document.getElementById('namaOrangTua').value = ''; document.getElementById('nama').value = ''; document.getElementById('tglLahir').value = ''; document.getElementById('usia').value = ''; document.getElementById('jk').value = ''; document.getElementById('ket').value = ''; if (document.getElementById('kelas')) document.getElementById('kelas').value = ''; updateKelasFieldMain(); document.getElementById('namaOrangTua').value = ''; document.getElementById('alamat').value = ''; document.getElementById('nikStatus').innerHTML = ''; document.getElementById('jumlahSection').classList.add('d-none'); document.querySelectorAll('.al-chk').forEach(c => c.checked = false); document.getElementById('alergiNote').value = '';
+      try { if (typeof clearDraft === 'function') clearDraft(true); } catch(e) {}
       refreshSummary();
       refreshData();
       setTimeout(() => {
@@ -10041,6 +10212,7 @@ function simpanEdit() {
         renderAdmCatSummary(allAdminData);
         updateGroupCharts(allAdminData);
         renderGroupCategoryDetails(allAdminData);
+        applyDayScopeToStats();
         filterAdminData();
         if (typeof renderRekapTable === 'function') {
           try { initRekapTab(); } catch(e) {}
@@ -10383,6 +10555,7 @@ function loadAdminData() {
       renderAdmCatSummary(allAdminData);
       updateGroupCharts(allAdminData);
       renderGroupCategoryDetails(allAdminData);
+      applyDayScopeToStats();
       const instansiList = [...new Set(allAdminData.map(d => d.instansi).filter(i => i))];
       const sel = document.getElementById('invoiceInstansiSelect');
       const prevInstSel = sel ? sel.value : '';
@@ -10410,6 +10583,7 @@ function loadAdminData() {
             if (prevRKat && katList.includes(prevRKat)) rKatSel.value = prevRKat;
           }
           renderRekapTable();
+          renderDayCalendar();
         } catch(e) {}
       }
       updatePeriodeInfo();
@@ -10423,6 +10597,7 @@ function loadAdminData() {
   google.script.run
     .withSuccessHandler(res => {
       if (res && res.success) riwayatData = res.data || [];
+      window._riwayatAll = riwayatData;
       riwayatLoaded = true;
       tryRender();
     })
@@ -11927,6 +12102,173 @@ function formatRekapTimestamp(d) {
   } catch (e) { return String(d.timestamp || d.timestampRaw || '–'); }
 }
 
+// ============================================================
+// KALENDER PERUBAHAN DATA: penanda tanggal + filter Rekap Silang & Tabel Data Lengkap
+// ============================================================
+var dayCalState = { year: null, month: null, selected: '', onlyDay: false };
+
+function _dcPad(n) { return String(n).padStart(2, '0'); }
+function _dcYmd(dt) { return dt.getFullYear() + '-' + _dcPad(dt.getMonth() + 1) + '-' + _dcPad(dt.getDate()); }
+
+function buildDayChangeMap() {
+  var map = {};
+  function add(key, kind) {
+    if (!key) return;
+    if (!map[key]) map[key] = { data: 0, add: 0, mod: 0, del: 0 };
+    map[key][kind]++;
+  }
+  // Data yang tersimpan: tanggal masuk setiap penerima
+  (allAdminData || []).forEach(function (d) {
+    if (d.tglMasuk) add(String(d.tglMasuk).slice(0, 10), 'data');
+  });
+  // Riwayat: tambah, ubah, hapus (termasuk tanggal yang sudah tidak ada di data)
+  (window._riwayatAll || []).forEach(function (h) {
+    var t = parseLogTime(h);
+    if (isNaN(t)) return;
+    var kind = h.type === 'add' ? 'add' : (h.type === 'del' ? 'del' : 'mod');
+    add(_dcYmd(new Date(t)), kind);
+  });
+  return map;
+}
+
+function renderDayCalendar() {
+  var grid = document.getElementById('dayCalGrid');
+  if (!grid) return;
+  var today = new Date();
+  if (dayCalState.year === null) {
+    var base = dayCalState.selected ? new Date(dayCalState.selected + 'T00:00:00') : today;
+    dayCalState.year = base.getFullYear();
+    dayCalState.month = base.getMonth();
+  }
+  var y = dayCalState.year, m = dayCalState.month;
+  var map = buildDayChangeMap();
+  var monthNames = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  var titleEl = document.getElementById('dayCalTitle');
+  if (titleEl) titleEl.textContent = monthNames[m] + ' ' + y;
+
+  var dows = ['Sen','Sel','Rab','Kam','Jum','Sab','Min'];
+  var offset = (new Date(y, m, 1).getDay() + 6) % 7;
+  var days = new Date(y, m + 1, 0).getDate();
+  var todayKey = _dcYmd(today);
+  var html = '';
+  dows.forEach(function (d) { html += '<div class="dcal-dow">' + d + '</div>'; });
+  for (var i = 0; i < offset; i++) html += '<div class="dcal-day is-empty"></div>';
+  for (var d = 1; d <= days; d++) {
+    var key = y + '-' + _dcPad(m + 1) + '-' + _dcPad(d);
+    var c = map[key];
+    var cls = 'dcal-day';
+    if (c) cls += ' has-change';
+    if (key === todayKey) cls += ' is-today';
+    if (key === dayCalState.selected) cls += ' is-selected';
+    var tip = c ? (c.data ? c.data + ' data tersimpan' : '') + (c.add ? ' · ' + c.add + ' tambah' : '') + (c.mod ? ' · ' + c.mod + ' ubah' : '') + (c.del ? ' · ' + c.del + ' hapus' : '') : 'Tidak ada perubahan';
+    html += '<button type="button" class="' + cls + '" title="' + tip + '" onclick="pickDayCal(\'' + key + '\')">' + d + (c ? '<span class="dcal-dot"></span>' : '') + '</button>';
+  }
+  grid.innerHTML = '<div class="dcal-grid">' + html + '</div>';
+  renderDayInfo(map);
+}
+
+function renderDayInfo(map) {
+  var el = document.getElementById('dayCalInfo');
+  if (!el) return;
+  var changeDays = Object.keys(map).length;
+  var sel = dayCalState.selected;
+  if (!sel) {
+    el.innerHTML = '<strong>Menampilkan semua data.</strong><br>' +
+      'Ada <strong>' + changeDays + '</strong> tanggal dengan perubahan data. Klik tanggal bertanda titik untuk melihat data pada tanggal tersebut di Rekap Silang dan Tabel Data Lengkap.';
+    return;
+  }
+  var c = map[sel] || { data: 0, add: 0, mod: 0, del: 0 };
+  var label = new Date(sel + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  var perubahan = (c.add || c.mod || c.del)
+    ? c.add + ' data ditambah, ' + c.mod + ' diubah, ' + c.del + ' dihapus'
+    : (c.data ? c.data + ' data masuk pada tanggal ini' : 'Tidak ada perubahan pada tanggal ini');
+  el.innerHTML = '<strong>Tanggal: ' + label + '</strong><br>' + perubahan + '.<br>' +
+    '<span class="text-muted">Rekap Silang dan Tabel Data Lengkap menampilkan data ' +
+    (dayCalState.onlyDay ? '<strong>hanya pada tanggal ini</strong>' : '<strong>dari awal data sampai tanggal ini</strong>') + '.</span>';
+}
+
+function pickDayCal(key) {
+  dayCalState.selected = key;
+  applyDaySelection();
+}
+
+function dayCalShift(delta) {
+  var m = dayCalState.month + delta;
+  var y = dayCalState.year;
+  if (m < 0) { m = 11; y--; } else if (m > 11) { m = 0; y++; }
+  dayCalState.month = m;
+  dayCalState.year = y;
+  renderDayCalendar();
+}
+
+function clearDaySelection() {
+  dayCalState.selected = '';
+  var t = document.getElementById('dayOnlyToggle'); if (t) t.checked = false;
+  applyDaySelection();
+}
+
+function applyDaySelection() {
+  var onlyDay = !!((document.getElementById('dayOnlyToggle') || {}).checked);
+  dayCalState.onlyDay = onlyDay;
+  var sel = dayCalState.selected;
+  var startVal = '', endVal = '';
+  if (sel) {
+    startVal = onlyDay ? sel + 'T00:00' : ''; // default: dari awal data sampai tanggal ini
+    endVal = sel + 'T23:59';
+    var parts = sel.split('-');
+    dayCalState.year = parseInt(parts[0], 10);
+    dayCalState.month = parseInt(parts[1], 10) - 1;
+  }
+  ['rekapTsStart', 'pivotTsStart'].forEach(function (id) { var el = document.getElementById(id); if (el) el.value = startVal; });
+  ['rekapTsEnd', 'pivotTsEnd'].forEach(function (id) { var el = document.getElementById(id); if (el) el.value = endVal; });
+  // Sortir default ke timestamp terbaru saat filter tanggal aktif
+  var sortEl = document.getElementById('rekapSort');
+  if (sel && sortEl && sortEl.value === 'nama') sortEl.value = 'ts_desc';
+  rekapCurrentPage = 1;
+  filterRekapAndReset();
+  renderPivotWithTsFilter();
+  renderDayCalendar();
+  applyDayScopeToStats();
+}
+
+// Tanggal masuk data (tidak berubah saat diedit). Kosong = data awal -> tidak disaring.
+function tanggalMasukMs(d) {
+  var raw = d && d.tglMasuk ? String(d.tglMasuk).trim() : '';
+  if (!raw) return NaN;
+  return new Date(raw.replace(' ', 'T')).getTime();
+}
+
+// Data yang dipakai kartu statistik: mengikuti tanggal yang dipilih di kalender.
+// Data awal (tanpa Tanggal Masuk) selalu ikut dihitung, sama seperti di tabel.
+function getDayScopedAdminData() {
+  if (!allAdminData) return [];
+  if (!dayCalState.selected) return allAdminData;
+  var sel = dayCalState.selected;
+  var startMs = dayCalState.onlyDay ? new Date(sel + 'T00:00:00').getTime() : 0;
+  var endMs = new Date(sel + 'T23:59:00').getTime() + 59999;
+  return allAdminData.filter(function (d) {
+    var ms = tanggalMasukMs(d);
+    if (isNaN(ms)) return true;
+    return ms >= startMs && ms <= endMs;
+  });
+}
+
+function applyDayScopeToStats() {
+  if (!allAdminData || !allAdminData.length) return;
+  var data = getDayScopedAdminData();
+  try {
+    updateWelcomeStats(data);
+    updateAdminStats(data);
+    renderPKPBStats(data);
+    renderCategoryChart(data);
+    renderInstansiCatCards(data);
+    renderAdmCatSummary(data);
+    updateGroupCharts(data);
+    renderGroupCategoryDetails(data);
+  } catch (e) { console.warn('applyDayScopeToStats', e); }
+}
+
+
 function getRekapTsRange() {
   var tsStart = (document.getElementById('rekapTsStart') || {}).value || '';
   var tsEnd   = (document.getElementById('rekapTsEnd') || {}).value || '';
@@ -12045,8 +12387,8 @@ function getRekapFiltered() {
   // [BARU] Filter berdasarkan Timestamp data (penambahan/perubahan terakhir)
   if (tsRange.tsStart || tsRange.tsEnd) {
     data = data.filter(function(d) {
-      var ms = parseDataTimestampMs(d);
-      if (isNaN(ms)) return false;
+      var ms = tanggalMasukMs(d);
+      if (isNaN(ms)) return true; // data awal: selalu tampil
       return ms >= tsRange.msStart && ms <= tsRange.msEnd;
     });
   }
@@ -12475,13 +12817,11 @@ function getPivotTsFiltered() {
   if (!tsStart && !tsEnd) return allAdminData.slice();
 
   const msStart = tsStart ? new Date(tsStart).getTime() : 0;
-  const msEnd   = tsEnd ? new Date(tsEnd).getTime() : Infinity;
+  const msEnd   = tsEnd ? new Date(tsEnd).getTime() + 59999 : Infinity;
 
   return allAdminData.filter(function(d) {
-    if (!d.timestamp && !d.timestampRaw) return false;
-    const raw = d.timestamp || d.timestampRaw || '';
-    const ms = new Date(raw).getTime();
-    if (isNaN(ms)) return false;
+    const ms = tanggalMasukMs(d);
+    if (isNaN(ms)) return true; // data awal: selalu tampil
     return ms >= msStart && ms <= msEnd;
   });
 }
@@ -12855,7 +13195,128 @@ function formatRiwayatTimestamp(h) {
   return `${dayName} ${dd}-${mm}-${yyyy} ${hh}:${min}:${ss} Wib`;
 }
 
+/* ===== RIWAYAT (tampilan ringkas & terstruktur) ===== */
+const RW2_BULAN_EN = {Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11};
+const RW2_TYPE = { add:{label:'Tambah',icon:'ph-plus-circle'}, mod:{label:'Ubah',icon:'ph-pencil-simple'}, del:{label:'Hapus',icon:'ph-minus-circle'} };
+
+function _rw2Parse(s) {
+  var p = String(s || '').trim().split(/\s+/);
+  if (p.length < 4 || RW2_BULAN_EN[p[1]] === undefined) return null;
+  var hm = p[3].split(':');
+  var m = RW2_BULAN_EN[p[1]], d = parseInt(p[0], 10), y = parseInt(p[2], 10);
+  return { d: d, m: m, y: y, hh: hm[0] || '00', mm: hm[1] || '00',
+           key: y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0') };
+}
+
+function _rw2Changes(h) {
+  if (h.type !== 'mod') return [];
+  var raw = String(h.keterangan || '').trim();
+  if (!raw || /^Data diperbarui/i.test(raw)) return [];
+  return raw.split(' | ').map(function (part) {
+    var i = part.indexOf(':');
+    if (i < 0) return { label: 'Keterangan', value: part.trim() };
+    var label = part.slice(0, i).trim();
+    var val = part.slice(i + 1).trim();
+    var a = val.indexOf(' > ');
+    if (a < 0) return { label: label, value: val };
+    return { label: label, from: val.slice(0, a).trim(), to: val.slice(a + 3).trim() };
+  });
+}
+
+function _rw2Card(h) {
+  var t = _rw2Parse(h.tsDisplay);
+  var meta = RW2_TYPE[h.type] || { label: h.typeLabel || h.type, icon: 'ph-info' };
+  var nik = (h.nik && h.nik !== '-') ? String(h.nik).trim() : '';
+  var kat = (h.kategori && h.kategori !== '-') ? String(h.kategori).trim() : '';
+  var changes = _rw2Changes(h);
+  var body = '';
+  if (changes.length) {
+    body = changes.map(function (c) {
+      var val = (c.to !== undefined)
+        ? '<span class="rw2-old">' + esc(c.from || '-') + '</span><i class="ph ph-arrow-right"></i><span class="rw2-new">' + esc(c.to || '-') + '</span>'
+        : '<span class="rw2-new">' + esc(c.value) + '</span>';
+      return '<div class="rw2-chg"><span class="rw2-lbl">' + esc(c.label) + '</span>' + val + '</div>';
+    }).join('');
+  } else if (h.type === 'add') {
+    body = '<div class="rw2-note">Data baru ditambahkan</div>';
+  } else {
+    body = '<div class="rw2-note">' + esc(h.keterangan && h.keterangan !== '-' ? h.keterangan : (h.type === 'del' ? 'Data dihapus' : 'Data diperbarui')) + '</div>';
+  }
+  var metaHtml = '<span><i class="ph ph-buildings"></i>' + esc(h.instansi || '-') + '</span>' +
+    (h.pic && h.pic !== '-' ? '<span><i class="ph ph-user"></i>' + esc(h.pic) + '</span>' : '') +
+    (kat ? '<span><i class="ph ph-tag"></i>' + esc(kat) + '</span>' : '');
+  return '<div class="rw2-card rw2-' + (h.type || 'x') + '">' +
+    '<div class="rw2-time">' + (t ? t.hh + ':' + t.mm : '--:--') + '</div>' +
+    '<div class="rw2-body">' +
+      '<div class="rw2-head"><span class="rw2-name">' + esc(h.nama || '(tanpa nama)') + '</span>' +
+      (nik ? '<span class="rw2-nik">' + esc(nik) + '</span>' : '') +
+      '<span class="rw2-badge"><i class="ph ' + meta.icon + '"></i> ' + esc(meta.label) + '</span></div>' +
+      '<div class="rw2-meta">' + metaHtml + '</div>' +
+      body +
+    '</div></div>';
+}
+
+const RW2_STYLE = `<style>
+  .rw2-list{display:block;max-height:640px;overflow-y:auto;padding:2px 2px 4px}
+  .rw2-day{font-size:.72rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:16px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+  .rw2-day:first-child{margin-top:4px}
+  .rw2-card{display:grid;grid-template-columns:56px 1fr;gap:12px;padding:12px 14px;border:1px solid var(--border);border-left-width:3px;border-radius:12px;background:var(--card);margin-bottom:8px}
+  .rw2-card.rw2-add{border-left-color:#059669}
+  .rw2-card.rw2-mod{border-left-color:#d97706}
+  .rw2-card.rw2-del{border-left-color:#dc2626}
+  .rw2-time{font-size:.8rem;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;padding-top:1px}
+  .rw2-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .rw2-name{font-weight:700;font-size:.88rem;color:var(--text);text-transform:uppercase}
+  .rw2-nik{font-size:.72rem;color:var(--muted);font-variant-numeric:tabular-nums}
+  .rw2-badge{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-size:.66rem;font-weight:700;padding:2px 9px;border-radius:20px}
+  .rw2-add .rw2-badge{background:rgba(5,150,105,.14);color:#059669}
+  .rw2-mod .rw2-badge{background:rgba(217,119,6,.14);color:#b45309}
+  .rw2-del .rw2-badge{background:rgba(220,38,38,.14);color:#dc2626}
+  .rw2-meta{display:flex;gap:12px;flex-wrap:wrap;font-size:.74rem;color:var(--muted);margin-top:4px}
+  .rw2-meta span{display:inline-flex;align-items:center;gap:4px}
+  .rw2-chg{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:.78rem;margin-top:7px;background:var(--input);border-radius:8px;padding:5px 10px}
+  .rw2-lbl{font-weight:700;color:var(--text);min-width:88px}
+  .rw2-old{color:var(--muted);text-decoration:line-through;word-break:break-word}
+  .rw2-new{color:var(--text);font-weight:600;word-break:break-word}
+  .rw2-chg i{color:var(--muted);font-size:.8rem}
+  .rw2-note{font-size:.78rem;color:var(--muted);margin-top:7px}
+</style>`;
+
 function renderRiwayatFromCache(type) {
+  const el = document.getElementById('riwayatContainer');
+  const countEl = document.getElementById('riwayatCount');
+  if (!el) return;
+  el.classList.remove('rwt-timeline');
+  el.classList.add('rw2-list');
+
+  let hist = (_riwayatCache || []).slice();
+  if (type && type !== 'all') hist = hist.filter(h => h.type === type);
+
+  const typeName = (!type || type === 'all') ? 'aktivitas' : type === 'add' ? 'penambahan' : type === 'del' ? 'penghapusan' : 'perubahan';
+  if (countEl) countEl.textContent = hist.length + ' entri';
+
+  if (!hist.length) {
+    el.innerHTML = RW2_STYLE + '<div class="rwt-empty"><i class="ph ph-clock-clockwise d-block fs-3 mb-2"></i>Belum ada riwayat ' + typeName + '</div>';
+    return;
+  }
+
+  let lastDay = null, html = '';
+  hist.forEach(h => {
+    const t = _rw2Parse(h.tsDisplay);
+    const dayKey = t ? t.key : (h.tsDisplay || '-');
+    if (dayKey !== lastDay) {
+      const label = t
+        ? new Date(t.y, t.m, t.d).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+        : (h.tsDisplay || 'Tanpa tanggal');
+      html += '<div class="rw2-day">' + esc(label) + '</div>';
+      lastDay = dayKey;
+    }
+    html += _rw2Card(h);
+  });
+  el.innerHTML = RW2_STYLE + html;
+}
+
+function _legacyRenderRiwayatFromCache(type) {
   const el = document.getElementById('riwayatContainer');
   const countEl = document.getElementById('riwayatCount');
   if (!el) return;
@@ -13716,6 +14177,218 @@ function startHeaderNotifPolling() {
 // boot notifikasi polling
 try { startHeaderNotifPolling(); } catch (e) { console.warn('notif polling init', e); }
 try { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ensureNotifPortal); else ensureNotifPortal(); } catch (e) {}
+
+
+
+/* =========================================================
+   OFFLINE / DRAFT FORM — simpan otomatis ke localStorage
+   ========================================================= */
+var DRAFT_KEY_PREFIX = 'mbg_draft_v1_';
+var _draftTimer = null;
+var _draftLastSaved = 0;
+
+function _draftFieldIds() {
+  return [
+    'instansi', 'pic', 'nik', 'ket', 'nama', 'tglLahir', 'jk', 'usia',
+    'alamat', 'namaOrangTua', 'nikOrtu', 'hpht', 'namaAnak', 'nikAnak',
+    'tglLahirAnak', 'alergi', 'kelas', 'noHp', 'email'
+  ];
+}
+
+function _draftKey() {
+  var inst = (document.getElementById('instansi') || {}).value || '';
+  var pic  = (document.getElementById('pic') || {}).value || '';
+  inst = String(inst).trim().toUpperCase();
+  pic  = String(pic).trim().toUpperCase();
+  if (!inst && !pic) return DRAFT_KEY_PREFIX + '_anon';
+  return DRAFT_KEY_PREFIX + inst + '||' + pic;
+}
+
+function _collectDraft() {
+  var data = { _ts: Date.now(), _ver: 1 };
+  _draftFieldIds().forEach(function(id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    if (el.type === 'checkbox') data[id] = !!el.checked;
+    else data[id] = el.value || '';
+  });
+  // multi-select alergi jika ada
+  var alergiBox = document.getElementById('alergiList') || document.getElementById('alergiChips');
+  if (alergiBox) data._alergiExtra = alergiBox.innerHTML || '';
+  return data;
+}
+
+function _applyDraft(data) {
+  if (!data || typeof data !== 'object') return;
+  _draftFieldIds().forEach(function(id) {
+    if (data[id] === undefined) return;
+    var el = document.getElementById(id);
+    if (!el) return;
+    if (el.type === 'checkbox') el.checked = !!data[id];
+    else {
+      el.value = data[id];
+      try { el.dispatchEvent(new Event('input', { bubbles: true })); } catch(e) {}
+      try { el.dispatchEvent(new Event('change', { bubbles: true })); } catch(e) {}
+    }
+  });
+  // trigger turunan
+  try { if (typeof hitungUsia === 'function') hitungUsia(); } catch(e) {}
+  try { if (typeof syncJumlah === 'function') syncJumlah(); } catch(e) {}
+  try { if (typeof updateKelasField === 'function') updateKelasField(); } catch(e) {}
+  try { if (typeof prosesNIK === 'function' && data.nik) prosesNIK(); } catch(e) {}
+}
+
+function saveDraftNow(silent) {
+  try {
+    var data = _collectDraft();
+    // Jangan simpan jika hampir kosong
+    var meaningful = (data.nama || data.nik || data.alamat || data.ket || '').trim();
+    if (!meaningful && !(data.instansi && data.pic)) {
+      if (!silent) notify && notify.info && notify.info('Tidak ada data untuk disimpan sebagai draft.');
+      return false;
+    }
+    localStorage.setItem(_draftKey(), JSON.stringify(data));
+    _draftLastSaved = Date.now();
+    _updateDraftIndicator(true);
+    if (!silent && typeof notify !== 'undefined') {
+      try { notify.toast('Draft tersimpan', 'success'); } catch(e) {}
+    }
+    return true;
+  } catch (e) {
+    console.warn('saveDraft failed', e);
+    return false;
+  }
+}
+
+function scheduleDraftSave() {
+  if (_draftTimer) clearTimeout(_draftTimer);
+  _draftTimer = setTimeout(function() { saveDraftNow(true); }, 1200);
+}
+
+function loadDraftIfAny() {
+  try {
+    var key = _draftKey();
+    var raw = localStorage.getItem(key);
+    // juga cek anon jika belum isi instansi
+    if (!raw && key !== DRAFT_KEY_PREFIX + '_anon') {
+      raw = localStorage.getItem(DRAFT_KEY_PREFIX + '_anon');
+    }
+    if (!raw) return;
+    var data = JSON.parse(raw);
+    if (!data || !data._ts) return;
+    // Abaikan draft lebih dari 7 hari
+    if (Date.now() - data._ts > 7 * 24 * 3600 * 1000) {
+      localStorage.removeItem(key);
+      return;
+    }
+    var hasContent = (data.nama || data.nik || data.alamat || data.ket || '').trim();
+    if (!hasContent) return;
+
+    var tsStr = '';
+    try {
+      tsStr = new Date(data._ts).toLocaleString('id-ID', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' });
+    } catch(e) {}
+
+    if (typeof Swal === 'undefined') {
+      _applyDraft(data);
+      return;
+    }
+    Swal.fire({
+      icon: 'info',
+      title: 'Draft ditemukan',
+      html: '<p style="font-size:.9rem;line-height:1.6">Ada isian yang belum selesai disimpan' +
+        (tsStr ? ' <strong>(' + tsStr + ')</strong>' : '') +
+        '.<br>Lanjutkan pengisian sebelumnya?</p>',
+      showCancelButton: true,
+      confirmButtonText: '<i class="ph ph-arrow-clockwise"></i> Lanjutkan Draft',
+      cancelButtonText: 'Buang Draft',
+      confirmButtonColor: '#6366f1',
+      cancelButtonColor: '#6b7280',
+      reverseButtons: true,
+      allowOutsideClick: false
+    }).then(function(r) {
+      if (r.isConfirmed) {
+        _applyDraft(data);
+        _updateDraftIndicator(true);
+        try { notify.toast('Draft dimuat', 'success'); } catch(e) {}
+      } else {
+        clearDraft(true);
+      }
+    });
+  } catch (e) {
+    console.warn('loadDraft failed', e);
+  }
+}
+
+function clearDraft(silent) {
+  try {
+    localStorage.removeItem(_draftKey());
+    localStorage.removeItem(DRAFT_KEY_PREFIX + '_anon');
+    _updateDraftIndicator(false);
+    if (!silent && typeof notify !== 'undefined') {
+      try { notify.toast('Draft dihapus', 'info'); } catch(e) {}
+    }
+  } catch (e) {}
+}
+
+function _updateDraftIndicator(hasDraft) {
+  var el = document.getElementById('draftIndicator');
+  if (!el) return;
+  if (hasDraft) {
+    el.style.display = 'inline-flex';
+    var ago = _draftLastSaved ? Math.round((Date.now() - _draftLastSaved) / 1000) : 0;
+    el.title = ago < 5 ? 'Draft baru saja disimpan' : 'Draft tersimpan';
+  } else {
+    el.style.display = 'none';
+  }
+}
+
+function initDraftSystem() {
+  // Pasang listener auto-save
+  _draftFieldIds().forEach(function(id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('input', scheduleDraftSave);
+    el.addEventListener('change', scheduleDraftSave);
+  });
+  // Tombol manual
+  var btnSave = document.getElementById('btnSaveDraft');
+  var btnClear = document.getElementById('btnClearDraft');
+  if (btnSave) btnSave.addEventListener('click', function() { saveDraftNow(false); });
+  if (btnClear) btnClear.addEventListener('click', function() {
+    if (typeof Swal !== 'undefined') {
+      Swal.fire({
+        icon: 'warning', title: 'Hapus Draft?',
+        text: 'Isian draft di perangkat ini akan dihapus.',
+        showCancelButton: true, confirmButtonColor: '#ef4444',
+        confirmButtonText: 'Ya, Hapus', cancelButtonText: 'Batal'
+      }).then(function(r) { if (r.isConfirmed) clearDraft(false); });
+    } else clearDraft(false);
+  });
+  // Saat instansi/PIC berubah, coba muat draft milik pasangan tersebut
+  ['instansi', 'pic'].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('change', function() {
+      setTimeout(loadDraftIfAny, 300);
+    });
+  });
+  // Muat draft saat pertama kali
+  setTimeout(loadDraftIfAny, 800);
+  // Hapus draft setelah simpan data berhasil (hook)
+  window._mbgClearDraftAfterSave = function() { clearDraft(true); };
+}
+
+// Hook: panggil clear draft setelah simpan sukses (jika ada fungsi simpan global)
+(function() {
+  var origNotifySuccess = null;
+  // Jalankan init setelah DOM siap
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initDraftSystem);
+  } else {
+    setTimeout(initDraftSystem, 100);
+  }
+})();
 
 
 // Init theme
